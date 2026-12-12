@@ -99,7 +99,7 @@ a {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 /* 中间留出一块暗区，让标题干净地浮在星环中央 */
@@ -215,12 +215,12 @@ a {
 @media (max-width: 640px) {
   .veil {
     background: radial-gradient(
-      ellipse 88% 44% at 50% 50%,
+      ellipse 62% 36% at 50% 50%,
       rgba(0, 0, 0, 1) 0%,
-      rgba(0, 0, 0, 0.99) 30%,
-      rgba(0, 0, 0, 0.78) 56%,
-      rgba(0, 0, 0, 0.24) 76%,
-      rgba(0, 0, 0, 0) 90%
+      rgba(0, 0, 0, 1) 40%,
+      rgba(0, 0, 0, 0.82) 64%,
+      rgba(0, 0, 0, 0.22) 84%,
+      rgba(0, 0, 0, 0) 96%
     );
   }
 
