@@ -40,21 +40,33 @@ export default function Starfield() {
     let nextMeteorAt = performance.now() + 800
 
     const buildStars = () => {
-      const count = Math.round((w * h) / 5800)
+      const count = Math.round((w * h) / 3400)
       const cx = w / 2
       const cy = h / 2
 
-      stars = Array.from({ length: count }, () => {
-        // 极坐标取样，半径偏向 1 → 星星主要落在画面四周，中间留空
-        const theta = Math.random() * Math.PI * 2
-        const rr = Math.pow(Math.random(), 0.38) * 1.15
+      stars = Array.from({ length: count }, (_, i) => {
+        // 60% 用极坐标铺在外围，40% 专门补在上下两条空白带（照片墙压不到的地方）
+        const kind = i % 5
+        let x: number
+        let y: number
+
+        if (kind < 3) {
+          const theta = Math.random() * Math.PI * 2
+          const rr = Math.pow(Math.random(), 0.34) * 1.15
+          x = cx + Math.cos(theta) * rr * (w / 2)
+          y = cy + Math.sin(theta) * rr * (h / 2)
+        } else {
+          x = Math.random() * w
+          y = kind === 3 ? Math.random() * h * 0.23 : h - Math.random() * h * 0.23
+        }
+
         return {
-          x: cx + Math.cos(theta) * rr * (w / 2),
-          y: cy + Math.sin(theta) * rr * (h / 2),
-          r: 0.25 + Math.random() * 0.95,
+          x,
+          y,
+          r: 0.28 + Math.random() * 1.05,
           phase: Math.random() * Math.PI * 2,
           speed: 0.5 + Math.random() * 1.9,
-          base: 0.18 + Math.random() * 0.62,
+          base: kind >= 3 ? 0.4 + Math.random() * 0.55 : 0.18 + Math.random() * 0.62,
         }
       })
     }
