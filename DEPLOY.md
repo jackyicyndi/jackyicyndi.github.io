@@ -1,100 +1,51 @@
-# 部署到 GitHub Pages（线路 B：提交代码自动发布）
+# 部署到 GitHub Pages（免费版）
 
-目标网址：**https://jkyicyndi.com**
+目标网址：**https://<你的用户名>.github.io**
+
+不花一分钱：托管免费、域名用 GitHub 送的子域名、HTTPS 证书免费自动签发。
 
 ## 一、已经准备好的东西
 
 | 文件 | 作用 |
 | --- | --- |
 | `.github/workflows/deploy.yml` | 推代码后自动装依赖、构建、发布到 Pages |
-| `public/CNAME` | 告诉 GitHub Pages 这个站绑定 `jkyicyndi.com` |
 | `.gitignore` | 排除 `node_modules/`、`dist/` |
-| `.git` 仓库 | 已初始化，已有首次提交 |
+| `.git` 仓库 | 已初始化，已有提交 |
 
-本地验证过的命令：
+本地已验证：`npm run build` 成功，`dist/` 里是纯静态文件。
 
-```powershell
-npm run build     # 成功，dist/ 里只有 4 个文件（含 CNAME）
-```
+> 注意：项目里**没有** `CNAME` 文件。这是故意的——一旦有 CNAME，GitHub 会强制走自定义域名，`github.io` 反而打不开。以后买了域名再加。
 
-## 二、只你能做的三件事
+## 二、你要做的第一步：建仓库
 
-### 1. 买域名
+1. 打开 https://github.com/new
+2. **Repository name 必须填 `<你的用户名>.github.io`**
 
-`jkyicyndi.com` 目前**未被注册**（DNS 查不到任何记录）。需要你本人下单，因为涉及付款和实名认证：
+   > 比如用户名是 `abc123`，就填 `abc123.github.io`。
+   > 这样网址是 `https://abc123.github.io`，**最干净**，不用改任何配置。
+   > 如果填别的名字（如 `my-site`），网址会变成 `https://abc123.github.io/my-site/`，需要额外改 `base` 配置，容易白屏。
 
-| 渠道 | 价格参考 | 说明 |
-| --- | --- | --- |
-| 阿里云 / 腾讯云 | 约 60–85 元/年 | 中文界面，需实名认证（1–3 天） |
-| Cloudflare Registrar | 按成本价，约 $10/年 | 需国际信用卡，无实名 |
-| Namecheap / Porkbun | 约 $10–15/年 | 同上 |
+3. 可见性选 **Public**（免费账号私有仓库不能用 Pages）
+4. 下面所有初始化选项（README / .gitignore / license）**全部不勾**
+5. 点 Create repository
 
-买完拿到两样东西：**域名管理后台的登录权** 和 **DNS 解析权**。
+## 三、把代码推上去
 
-> 用 GitHub Pages 托管，服务器在国外，**不需要 ICP 备案**。
-
-### 2. 注册 GitHub 并建仓库
-
-1. 注册/登录 https://github.com
-2. 右上角 `+` → New repository
-3. 仓库名随意（比如 `my-site`），可见性必须 **Public**
-4. **不要**勾选 README / .gitignore / license，保持空仓库
-5. 建完后记下仓库地址，形如 `https://github.com/<用户名>/my-site.git`
-
-### 3. 把代码推上去
-
-在本项目目录（`my-site`）执行，把 `<用户名>` 换成你的：
+建好后告诉我仓库地址，我执行：
 
 ```powershell
-git remote add origin https://github.com/<用户名>/my-site.git
-git branch -M main
+git remote add origin https://github.com/<用户名>/<用户名>.github.io.git
 git push -u origin main
 ```
 
-首次推送会要求登录。GitHub 早已不支持账号密码，需要用 **Personal Access Token**：
+推送时会自动弹浏览器让你登录授权（Git Credential Manager），**不需要手输密码或 token**，点一下"授权"就行。
 
-1. GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)
-2. Generate new token，勾选 **repo** 权限
-3. 复制生成的 `ghp_...`，在密码位置粘贴它
-
-## 三、开启 Pages（关键，别选错）
-
-推送成功后：
+## 四、开启 Pages（你在网页上点两下）
 
 1. 仓库 → **Settings** → 左侧 **Pages**
 2. **Source** 选 **GitHub Actions**（不是 Deploy from a branch）
-3. 回到仓库 **Actions** 标签，能看到「部署到 GitHub Pages」正在跑
-4. 等 1–2 分钟，跑完会显示一个 `github-pages` 环境地址
-
-此时 `https://<用户名>.github.io/my-site/` 已经能访问了。
-
-## 四、绑定自定义域名
-
-### 4.1 加 DNS 记录
-
-在域名服务商的解析后台，添加：
-
-| 记录类型 | 主机记录 | 记录值 |
-| --- | --- | --- |
-| A | `@` | `185.199.108.153` |
-| A | `@` | `185.199.109.153` |
-| A | `@` | `185.199.110.153` |
-| A | `@` | `185.199.111.153` |
-| CNAME | `www` | `<用户名>.github.io` |
-
-> `@` 表示 `jkyicyndi.com` 本身；`www` 那条让 `www.jkyicyndi.com` 也能用。
-> 如果服务商只允许 CNAME 指向域名，别用 CNAME 指向根域名——根域名必须用 A 记录。
-
-### 4.2 在 Pages 里填域名
-
-1. 仓库 → Settings → Pages → **Custom domain**
-2. 填 `jkyicyndi.com`，点 Save
-3. 等 DNS 检查通过（几分钟到几小时）
-4. 勾选 **Enforce HTTPS**（证书由 GitHub 自动签发，免费）
-
-### 4.3 确认
-
-浏览器打开 `https://jkyicyndi.com`，看到网站就成了。
+3. 打开仓库的 **Actions** 标签，能看到「部署到 GitHub Pages」在跑
+4. 等 1–2 分钟，绿灯后访问 `https://<用户名>.github.io`
 
 ## 五、以后怎么更新
 
@@ -106,30 +57,34 @@ git commit -m "更新文案"
 git push
 ```
 
-不用再手动构建——GitHub 的服务器会自动 `npm run build` 并发布。等一两分钟刷新即可。
+GitHub 的服务器会自动帮你 `npm install` + `npm run build` + 发布，等一两分钟刷新即可。**你电脑不用一直开着。**
 
-## 六、这台机器的网络问题
+## 六、以后想换成自己的域名（可选）
 
-实测结论：
+买好域名后（约 70 元/年）再做这三步：
 
-| 目标 | 结果 |
-| --- | --- |
-| `github.com`（网页 + git 推送） | **连不上**，TLS 握手被中断 |
-| `api.github.com` | 可访问（跳过证书吊销检查后 200） |
-| 其他网站（Cloudflare 等） | 正常 |
+1. 域名解析后台加记录：
 
-所以 `git push` 现在会失败。解决办法二选一：
+   | 类型 | 主机记录 | 值 |
+   | --- | --- | --- |
+   | A | `@` | `185.199.108.153` |
+   | A | `@` | `185.199.109.153` |
+   | A | `@` | `185.199.110.153` |
+   | A | `@` | `185.199.111.153` |
+   | CNAME | `www` | `<用户名>.github.io` |
 
-1. **开代理**：机器上残留了 `127.0.0.1:7892` 的代理配置（Clash 之类），启动它并让 Git 走代理：
-   ```powershell
-   git config --global http.proxy http://127.0.0.1:7892
-   ```
-2. **换用 Cloudflare Pages**：不需要 GitHub 也能部署，`dash.cloudflare.com` 在本机可访问。
+2. 在 `public/` 下新建一个 `CNAME` 文件，内容只写域名（比如 `jkyicyndi.com`），提交推送。
+
+3. 仓库 Settings → Pages → Custom domain 填入域名，等校验通过，勾选 Enforce HTTPS。
+
+代码不用改，网址就从 `github.io` 平滑换过去。
 
 ## 七、常见问题
 
-**Pages 页面 404？** 检查 Actions 是否成功、Source 是否选的是 GitHub Actions。
+**Actions 跑失败？** 点进去看日志，多半是 `npm install` 网络问题或 TypeScript 报错，把红色那段发给我。
 
-**开了 Pages 但新提交没生效？** Actions 里看构建日志，通常是 `npm install` 失败或 TypeScript 报错。
+**页面 404？** 确认 Source 选的是 `GitHub Actions`；确认仓库是 Public。
 
-**域名打不开但 github.io 能开？** DNS 还没生效或记录填错，用 `nslookup jkyicyndi.com` 检查是否指向 `185.199.x.x`。
+**样式丢失/白屏？** 说明仓库名不是 `<用户名>.github.io`，需要给 `vite.config.ts` 加 `base: '/仓库名/'`，告诉我，我改。
+
+**推送时弹的登录框关掉了？** 重新 `git push` 会自动再弹；或者跑 `git credential-manager github login`。
