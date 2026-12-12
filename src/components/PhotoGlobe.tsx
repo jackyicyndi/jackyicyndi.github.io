@@ -28,9 +28,11 @@ export default function PhotoGlobe({ photos, count = 110 }: Props) {
 
   const items = useMemo(() => {
     const R = size.r
-    return Array.from({ length: count }, (_, i) => {
+    // 照片多就一张不落，照片少先循环铺满
+    const total = photos.length >= 90 ? photos.length : count
+    return Array.from({ length: total }, (_, i) => {
       // 斐波那契球：均匀铺开，不会在两极堆积
-      const y = 1 - (i / Math.max(count - 1, 1)) * 2
+      const y = 1 - (i / Math.max(total - 1, 1)) * 2
       const ring = Math.sqrt(Math.max(0, 1 - y * y))
       const theta = i * GOLDEN_ANGLE
       const x = Math.cos(theta) * ring
@@ -122,7 +124,15 @@ export default function PhotoGlobe({ photos, count = 110 }: Props) {
                 transform: item.transform,
               }}
             >
-              <img src={item.src} alt="" draggable={false} decoding="async" />
+              <img
+                src={item.src}
+                alt=""
+                draggable={false}
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.style.visibility = 'hidden'
+                }}
+              />
             </figure>
           ))}
         </div>
