@@ -152,16 +152,6 @@ a {
   object-fit: cover;
   filter: saturate(0.96) brightness(0.95);
 }
-/* 边缘粒子层：由 canvas 绘制，只在照片墙最外侧几列喷出 */
-
-.dust {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  pointer-events: none;
-}
 /* ---------- 链接 ---------- */
 .links {
   display: flex;
