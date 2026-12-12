@@ -184,6 +184,7 @@ export default function PhotoStream({ photos }: Props) {
                 src={src}
                 alt=""
                 draggable={false}
+                loading="lazy"
                 decoding="async"
                 onError={(e) => {
                   e.currentTarget.style.visibility = 'hidden'
