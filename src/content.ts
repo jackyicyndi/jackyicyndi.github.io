@@ -3,7 +3,7 @@
 export const site = {
   kicker: 'FOR CYNDI',
   title: '爱是永恒，凌是唯一',
-  subtitle: '拖动画布可以转动照片星环',
+  subtitle: '照片自左向右流淌，边缘化作星尘',
 }
 
 // 照片环里的图片。数量越多越密，组件会按顺序循环取用。

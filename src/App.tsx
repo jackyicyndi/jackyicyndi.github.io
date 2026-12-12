@@ -1,4 +1,4 @@
-import PhotoGlobe from './components/PhotoGlobe'
+import PhotoStream from './components/PhotoStream'
 import Starfield from './components/Starfield'
 import { links, photos, site } from './content'
 
@@ -27,7 +27,7 @@ export default function App() {
         </header>
 
         <section className="ring-slot" aria-label="照片星环">
-          <PhotoGlobe photos={photos} />
+          <PhotoStream photos={photos} />
         </section>
 
         <nav className="links" aria-label="相关链接">

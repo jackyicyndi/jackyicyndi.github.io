@@ -120,59 +120,38 @@ a {
 
 /* 照片墙的上下边缘靠行的透明度淡出，不需要额外遮罩 */
 
-.ring-scene {
+.stream {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  perspective: 2200px;
-  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  overflow: hidden;
 }
 
-.ring-tilt {
-  transform-style: preserve-3d;
-  /* 平视：像看一个立着的圆柱体侧面，只微微上扬一点 */
-  transform: rotateX(-3deg);
-}
-
-.ring {
-  position: relative;
-  width: 0;
-  height: 0;
-  transform-style: preserve-3d;
+.strip {
+  display: flex;
+  align-items: center;
   will-change: transform;
 }
 
-.cell {
-  position: absolute;
-  left: 0;
-  top: 0;
+.shot {
+  flex: 0 0 auto;
   margin: 0;
-  border-radius: 5px;
+  border-radius: 8px;
   overflow: hidden;
-  background: linear-gradient(160deg, rgba(24, 26, 40, 0.9), rgba(12, 13, 22, 0.9));
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  box-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.95);
-  transition: opacity 0.45s ease;
+  background: #0a0a12;
+  box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.9);
 }
 
-.cell img {
+.shot img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.95) brightness(0.94);
+  filter: saturate(0.96) brightness(0.95);
 }
-
-.cell::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
 /* 边缘粒子层：由 canvas 绘制，只在照片墙最外侧几列喷出 */
 
 .dust {
