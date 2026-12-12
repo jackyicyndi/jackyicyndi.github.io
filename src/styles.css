@@ -118,7 +118,7 @@ a {
   flex: 1 1 auto;
   width: 100%;
   min-height: 220px;
-  max-height: 56vh;
+  max-height: 62vh;
   overflow: hidden;
 }
 
@@ -131,7 +131,7 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
+  gap: 12px;
   overflow: hidden;
 }
 

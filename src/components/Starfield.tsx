@@ -37,18 +37,26 @@ export default function Starfield() {
     let meteors: Meteor[] = []
     let raf = 0
     let prev = performance.now()
-    let nextMeteorAt = performance.now() + 2500
+    let nextMeteorAt = performance.now() + 800
 
     const buildStars = () => {
       const count = Math.round((w * h) / 5800)
-      stars = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: 0.25 + Math.random() * 0.95,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.5 + Math.random() * 1.9,
-        base: 0.18 + Math.random() * 0.62,
-      }))
+      const cx = w / 2
+      const cy = h / 2
+
+      stars = Array.from({ length: count }, () => {
+        // 极坐标取样，半径偏向 1 → 星星主要落在画面四周，中间留空
+        const theta = Math.random() * Math.PI * 2
+        const rr = Math.pow(Math.random(), 0.38) * 1.15
+        return {
+          x: cx + Math.cos(theta) * rr * (w / 2),
+          y: cy + Math.sin(theta) * rr * (h / 2),
+          r: 0.25 + Math.random() * 0.95,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.5 + Math.random() * 1.9,
+          base: 0.18 + Math.random() * 0.62,
+        }
+      })
     }
 
     // 星云：几团极淡的彩色径向渐变，静态预渲染，只画一次
@@ -99,7 +107,7 @@ export default function Starfield() {
       // 流星
       if (now > nextMeteorAt) {
         spawnMeteor()
-        nextMeteorAt = now + 4000 + Math.random() * 5000
+        nextMeteorAt = now + 1200 + Math.random() * 2200
       }
 
       for (const m of meteors) {

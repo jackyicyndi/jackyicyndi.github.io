@@ -23,8 +23,7 @@ export default function App() {
         <header className="hero">
           <p className="kicker">{site.kicker}</p>
           <h1 className="title">{site.title}</h1>
-          <p className="subtitle">{site.subtitle}</p>
-        </header>
+          </header>
 
         <section className="ring-slot" aria-label="照片星环">
           <PhotoStream photos={photos} />

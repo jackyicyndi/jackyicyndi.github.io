@@ -3,7 +3,6 @@
 export const site = {
   kicker: 'FOR CYNDI',
   title: '爱是永恒，凌是唯一',
-  subtitle: '照片自左向右缓缓流淌',
 }
 
 // 照片环里的图片。数量越多越密，组件会按顺序循环取用。

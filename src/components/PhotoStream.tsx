@@ -5,7 +5,7 @@ type Props = {
 }
 
 // 照片条从左往右滚动，两端做淡入淡出；可以按住左右拖动。
-const SPEEDS = [22, 28, 25] // 每一行的速度，稍作差异有点视差
+const SPEEDS = [32, 42, 36, 46] // 每一行的速度，稍作差异有点视差
 const EDGE_FADE = 160 // 两侧淡出带的宽度（px）
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
@@ -19,10 +19,10 @@ export default function PhotoStream({ photos }: Props) {
 
   useEffect(() => {
     const calc = () => {
-      const rows = window.innerWidth < 640 ? 2 : 3
-      const itemW = Math.round(Math.min(132, Math.max(76, window.innerWidth * 0.082)))
+      const rows = window.innerWidth < 640 ? 3 : 4
+      const itemW = Math.round(Math.min(104, Math.max(68, window.innerWidth * 0.07)))
       const itemH = Math.round(itemW * 1.3)
-      const gap = 12
+      const gap = 10
       const step = itemW + gap
       const perCopy = Math.ceil((window.innerWidth + itemW * 2) / step) + 1
       setGeom({ rows, itemW, itemH, step, perCopy })
