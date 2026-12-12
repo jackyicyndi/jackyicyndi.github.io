@@ -4,9 +4,15 @@ type Props = {
   photos: string[]
 }
 
-// 照片条从左往右滚动，两端做淡入淡出；可以按住左右拖动。
+// 照片条从左往右滚动，两端淡入淡出；可以按住左右拖动。
 const SPEEDS = [32, 42, 36, 46] // 每一行的速度，稍作差异有点视差
 const EDGE_FADE = 160 // 两侧淡出带的宽度（px）
+// 从上到下逐行变淡：越往下越透明
+const ROW_OPACITY = [1, 0.8, 0.6, 0.4]
+
+// 160 张照片拼成一张 10×16 的雪碧图，整页只请求一次
+const SPRITE_COLS = 10
+const SPRITE_ROWS = 8
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
@@ -15,7 +21,7 @@ export default function PhotoStream({ photos }: Props) {
   const nodeRefs = useRef<(HTMLElement | null)[][]>([])
   const opacityCache = useRef<number[][]>([])
 
-  const [geom, setGeom] = useState({ rows: 3, itemW: 120, itemH: 156, step: 136, perCopy: 12 })
+  const [geom, setGeom] = useState({ rows: 4, itemW: 100, itemH: 130, step: 110, perCopy: 12 })
 
   useEffect(() => {
     const calc = () => {
@@ -32,14 +38,14 @@ export default function PhotoStream({ photos }: Props) {
     return () => window.removeEventListener('resize', calc)
   }, [])
 
-  // 每条带子放两份同样的内容：偏移量按“一份的宽度”取模，就能无缝循环
   // 把照片按行切成互不重复的几段：160 张 → 4 行 × 40 张
   const rowsData = useMemo(() => {
-    const perRow = Math.max(1, Math.floor(photos.length / geom.rows))
+    const total = photos.length
+    const perRow = Math.max(1, Math.floor(total / geom.rows))
     return Array.from({ length: geom.rows }, (_, r) =>
       Array.from(
         { length: geom.perCopy * 2 },
-        (_, i) => photos[(r * perRow + (i % perRow)) % photos.length],
+        (_, i) => (r * perRow + (i % perRow)) % total,
       ),
     )
   }, [geom, photos])
@@ -61,7 +67,6 @@ export default function PhotoStream({ photos }: Props) {
     let prev = performance.now()
 
     const wrap = (v: number) => {
-      // 顺时针（向右）滚动时 offset 增大；模到 [-stripW, 0)
       let out = v % stripW
       if (out > 0) out -= stripW
       return out
@@ -95,7 +100,7 @@ export default function PhotoStream({ photos }: Props) {
 
           const fadeIn = clamp01((x + itemW) / EDGE_FADE)
           const fadeOut = clamp01((W - (x + itemW)) / EDGE_FADE)
-          const opacity = Math.min(fadeIn, fadeOut)
+          const opacity = Math.min(fadeIn, fadeOut) * (ROW_OPACITY[r] ?? 1)
 
           if (Math.abs((cache[i] ?? -1) - opacity) > 0.02) {
             node.style.opacity = opacity.toFixed(3)
@@ -104,7 +109,6 @@ export default function PhotoStream({ photos }: Props) {
         }
       }
 
-      // 松手后的惯性
       if (!state.dragging && Math.abs(state.velocity) > 1) {
         state.velocity *= Math.pow(0.06, dt)
       } else if (!state.dragging) {
@@ -155,6 +159,9 @@ export default function PhotoStream({ photos }: Props) {
     }
   }, [geom])
 
+  const spriteW = SPRITE_COLS * geom.itemW
+  const spriteH = SPRITE_ROWS * geom.itemH
+
   return (
     <div className="stream">
       {rowsData.map((row, r) => (
@@ -166,7 +173,7 @@ export default function PhotoStream({ photos }: Props) {
           }}
           style={{ height: `${geom.itemH}px` }}
         >
-          {row.map((src, i) => (
+          {row.map((photoIndex, i) => (
             <figure
               className="shot"
               key={`${r}-${i}`}
@@ -178,18 +185,13 @@ export default function PhotoStream({ photos }: Props) {
                 width: `${geom.itemW}px`,
                 height: `${geom.itemH}px`,
                 marginRight: `${geom.step - geom.itemW}px`,
+                backgroundImage: 'url(/sprite.webp)',
+                backgroundSize: `${spriteW}px ${spriteH}px`,
+                backgroundPosition: `${-(photoIndex % SPRITE_COLS) * geom.itemW}px ${
+                  -Math.floor(photoIndex / SPRITE_COLS) * geom.itemH
+                }px`,
               }}
-            >
-              <img
-                src={src}
-                alt=""
-                draggable={false}
-                decoding="async"
-                onError={(e) => {
-                  e.currentTarget.style.visibility = 'hidden'
-                }}
-              />
-            </figure>
+            />
           ))}
         </div>
       ))}
