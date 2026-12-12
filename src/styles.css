@@ -105,11 +105,13 @@ a {
     0 0 92px rgba(96, 122, 245, 0.5);
 }
 
-.subtitle {
-  margin: 0;
-  font-size: clamp(0.7rem, 1.15vw, 0.8rem);
-  letter-spacing: 0.18em;
-  color: var(--muted);
+.forever {
+  margin: 4px 0 0;
+  font-size: clamp(0.6rem, 0.95vw, 0.72rem);
+  letter-spacing: 0.52em;
+  text-indent: 0.52em;
+  color: rgba(196, 212, 255, 0.72);
+  text-transform: uppercase;
 }
 
 /* ---------- 照片星环所在的中间段 ---------- */

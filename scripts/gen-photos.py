@@ -1,4 +1,4 @@
-"""生成占位照片：等你给真实照片后，把同名文件替换掉即可。"""
+﻿"""生成占位照片：等你给真实照片后，把同名文件替换掉即可。"""
 
 import colorsys
 import math
@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 OUT = Path(__file__).resolve().parent.parent / "public" / "photos"
 OUT.mkdir(parents=True, exist_ok=True)
 
-COUNT = 40
+COUNT = 160
 W, H = 480, 600
 
 try:
@@ -58,3 +58,4 @@ for i in range(1, COUNT + 1):
 
 total = sum(p.stat().st_size for p in OUT.glob("*.webp"))
 print(f"{COUNT} photos, total {total // 1024} KB")
+

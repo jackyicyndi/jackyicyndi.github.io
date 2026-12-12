@@ -23,6 +23,7 @@ export default function App() {
         <header className="hero">
           <p className="kicker">{site.kicker}</p>
           <h1 className="title">{site.title}</h1>
+        <p className="forever">FOREVER LOVE</p>
           </header>
 
         <section className="ring-slot" aria-label="照片星环">

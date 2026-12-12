@@ -33,9 +33,14 @@ export default function PhotoStream({ photos }: Props) {
   }, [])
 
   // 每条带子放两份同样的内容：偏移量按“一份的宽度”取模，就能无缝循环
+  // 把照片按行切成互不重复的几段：160 张 → 4 行 × 40 张
   const rowsData = useMemo(() => {
+    const perRow = Math.max(1, Math.floor(photos.length / geom.rows))
     return Array.from({ length: geom.rows }, (_, r) =>
-      Array.from({ length: geom.perCopy * 2 }, (_, i) => photos[(i + r * 3) % photos.length]),
+      Array.from(
+        { length: geom.perCopy * 2 },
+        (_, i) => photos[(r * perRow + (i % perRow)) % photos.length],
+      ),
     )
   }, [geom, photos])
 

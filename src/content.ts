@@ -8,7 +8,7 @@ export const site = {
 // 照片环里的图片。数量越多越密，组件会按顺序循环取用。
 // 换成你自己的照片：把文件放进 public/photos/，再改这里的路径。
 export const photos: string[] = Array.from(
-  { length: 40 },
+  { length: 160 },
   (_, i) => `/photos/${String(i + 1).padStart(2, '0')}.webp`,
 )
 
