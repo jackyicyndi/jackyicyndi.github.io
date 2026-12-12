@@ -35,7 +35,6 @@ export default function Starfield() {
     let h = 0
     let stars: Star[] = []
     let meteors: Meteor[] = []
-    let nebula: HTMLCanvasElement | null = null
     let raf = 0
     let prev = performance.now()
     let nextMeteorAt = performance.now() + 2500
@@ -53,37 +52,6 @@ export default function Starfield() {
     }
 
     // 星云：几团极淡的彩色径向渐变，静态预渲染，只画一次
-    const buildNebula = () => {
-      const c = document.createElement('canvas')
-      c.width = Math.max(1, Math.round(w))
-      c.height = Math.max(1, Math.round(h))
-      const g = c.getContext('2d')
-      if (!g) return
-      const blobs = [
-        { x: 0.18, y: 0.24, r: 0.5, color: '79, 63, 190' },
-        { x: 0.82, y: 0.18, r: 0.42, color: '46, 92, 186' },
-        { x: 0.7, y: 0.82, r: 0.46, color: '150, 52, 152' },
-        { x: 0.12, y: 0.78, r: 0.38, color: '34, 96, 150' },
-        { x: 0.5, y: 0.5, r: 0.55, color: '60, 60, 120' },
-      ]
-      for (const b of blobs) {
-        const grad = g.createRadialGradient(
-          b.x * w,
-          b.y * h,
-          0,
-          b.x * w,
-          b.y * h,
-          b.r * Math.max(w, h),
-        )
-        grad.addColorStop(0, `rgba(${b.color}, 0.22)`)
-        grad.addColorStop(0.45, `rgba(${b.color}, 0.07)`)
-        grad.addColorStop(1, `rgba(${b.color}, 0)`)
-        g.fillStyle = grad
-        g.fillRect(0, 0, w, h)
-      }
-      nebula = c
-    }
-
     const resize = () => {
       w = window.innerWidth
       h = window.innerHeight
@@ -93,7 +61,6 @@ export default function Starfield() {
       canvas.style.height = `${h}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       buildStars()
-      buildNebula()
     }
 
     const spawnMeteor = () => {
@@ -117,7 +84,6 @@ export default function Starfield() {
       prev = now
 
       ctx.clearRect(0, 0, w, h)
-      if (nebula) ctx.drawImage(nebula, 0, 0, w, h)
 
       // 星点
       for (const s of stars) {

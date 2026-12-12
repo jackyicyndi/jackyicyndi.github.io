@@ -4,18 +4,33 @@ type Props = {
   photos: string[]
 }
 
+type Particle = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  life: number
+  maxLife: number
+  size: number
+}
+
 // 照片立在圆柱面上，围成一圈：平视过去就是圆柱体的那一面。
-// 中间的位置正对镜头，越往左右两侧越转过去。
 const ROW_OFFSETS = [-2, -1, 0, 1, 2]
-// 上下两排稍微透明，让照片墙的边缘融进星空
 const ROW_OPACITY: Record<number, number> = { [-2]: 0.5, [-1]: 0.78, 0: 1, 1: 0.78, 2: 0.5 }
 
-// 与 CSS 里的 perspective 保持一致，用来估算每张照片在屏幕上的横向位置
 const PERSPECTIVE = 2200
+// 只让最靠边的这几列产生粒子（|sin| 越大越靠边）
+const EDGE_THRESHOLD = 0.93
+const MAX_PARTICLES = 260
 
 export default function PhotoGlobe({ photos }: Props) {
   const ringRef = useRef<HTMLDivElement>(null)
-  const cellRefs = useRef<(HTMLElement | null)[]>([])
+  const dustRef = useRef<HTMLCanvasElement>(null)
+  const dustState = useRef<{ particles: Particle[]; ctx: CanvasRenderingContext2D | null }>({
+    particles: [],
+    ctx: null,
+  })
+
   const [geom, setGeom] = useState({ R: 560, w: 52, h: 68, cols: 44, back: 800 })
 
   useEffect(() => {
@@ -34,7 +49,7 @@ export default function PhotoGlobe({ photos }: Props) {
   const items = useMemo(() => {
     const { R, h, cols } = geom
     const gapY = h * 1.06
-    const out: { key: string; src: string; u: number; row: number; transform: string }[] = []
+    const out: { key: string; src: string; row: number; transform: string }[] = []
 
     for (const row of ROW_OFFSETS) {
       for (let col = 0; col < cols; col++) {
@@ -43,7 +58,6 @@ export default function PhotoGlobe({ photos }: Props) {
         out.push({
           key: `${row}-${col}`,
           src: photos[index % photos.length],
-          u: (deg * Math.PI) / 180,
           row,
           transform:
             `translate(-50%, -50%) rotateY(${deg.toFixed(2)}deg) ` +
@@ -56,41 +70,98 @@ export default function PhotoGlobe({ photos }: Props) {
 
   useEffect(() => {
     const el = ringRef.current
-    if (!el) return
+    const canvas = dustRef.current
+    if (!el || !canvas) return
 
+    const ctx = canvas.getContext('2d')
+    dustState.current.ctx = ctx
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const state = { rotation: 0, velocity: 0, dragging: false, lastX: 0 }
+    const gapY = geom.h * 1.06
+
     let raf = 0
     let prev = performance.now()
-    let lastClassTick = 0
     const speed = 4 // 度/秒
 
-    // 按屏幕横向位置给卡片加“消散 / 出现”效果：右边散开成粒子，左边由粒子聚拢
-    const markSides = (rotation: number) => {
-      const rot = (rotation * Math.PI) / 180
-      const halfW = window.innerWidth * 0.5
-      for (let i = 0; i < items.length; i++) {
-        const node = cellRefs.current[i]
-        if (!node) continue
-        const a = items[i].u + rot
-        const x = geom.R * Math.sin(a)
-        const z = geom.R * Math.cos(a) - geom.back
-        const t = (x * (PERSPECTIVE / (PERSPECTIVE - z))) / halfW
+    const resizeCanvas = () => {
+      const w = canvas.clientWidth
+      const h = canvas.clientHeight
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr)
+        canvas.height = Math.round(h * dpr)
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+    }
 
-        if (t > 0.34) {
-          node.classList.add('dissolve')
-          node.classList.remove('appear')
-        } else if (t < -0.34) {
-          node.classList.add('appear')
-          node.classList.remove('dissolve')
-        } else {
-          node.classList.remove('dissolve', 'appear')
+    const emit = (rotDeg: number) => {
+      const list = dustState.current.particles
+      if (list.length > MAX_PARTICLES) return
+
+      const rot = (rotDeg * Math.PI) / 180
+      const cx = canvas.clientWidth / 2
+      const cy = canvas.clientHeight / 2
+      const { R, cols, back } = geom
+
+      for (let col = 0; col < cols; col++) {
+        const a = (col / cols) * Math.PI * 2 + rot
+        const sin = Math.sin(a)
+        if (Math.abs(sin) < EDGE_THRESHOLD) continue
+
+        const x = R * sin
+        const z = R * Math.cos(a) - back
+        const scale = PERSPECTIVE / (PERSPECTIVE - z)
+        const side = sin > 0 ? 1 : -1
+
+        for (const row of ROW_OFFSETS) {
+          if (Math.random() > 0.055) continue
+          const sx = cx + x * scale + (side < 0 ? -20 - Math.random() * 50 : Math.random() * 14)
+          const sy = cy + row * gapY * scale + (Math.random() - 0.5) * 16
+          list.push({
+            x: sx,
+            y: sy,
+            vx: side > 0 ? 24 + Math.random() * 70 : 20 + Math.random() * 55,
+            vy: (Math.random() - 0.5) * 34,
+            life: 0,
+            maxLife: 1 + Math.random() * 0.9,
+            size: 0.7 + Math.random() * 1.3,
+          })
         }
       }
+    }
+
+    const drawDust = (dt: number) => {
+      if (!ctx) return
+      const list = dustState.current.particles
+      const w = canvas.clientWidth
+      const h = canvas.clientHeight
+      ctx.clearRect(0, 0, w, h)
+
+      ctx.globalCompositeOperation = 'lighter'
+      for (let i = list.length - 1; i >= 0; i--) {
+        const p = list[i]
+        p.life += dt
+        if (p.life >= p.maxLife) {
+          list.splice(i, 1)
+          continue
+        }
+        p.x += p.vx * dt
+        p.y += p.vy * dt
+
+        const t = p.life / p.maxLife
+        const alpha = Math.sin(Math.PI * t) * 0.75
+        ctx.fillStyle = `rgba(198, 216, 255, ${alpha.toFixed(3)})`
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalCompositeOperation = 'source-over'
     }
 
     const tick = (now: number) => {
       const dt = Math.min((now - prev) / 1000, 0.05)
       prev = now
+
       if (!state.dragging) {
         state.rotation += (speed + state.velocity) * dt
         state.velocity *= Math.pow(0.02, dt)
@@ -98,10 +169,10 @@ export default function PhotoGlobe({ photos }: Props) {
       }
       el.style.transform = `translateZ(${-geom.back}px) rotateY(${state.rotation}deg)`
 
-      if (now - lastClassTick > 140) {
-        lastClassTick = now
-        markSides(state.rotation)
-      }
+      resizeCanvas()
+      emit(state.rotation)
+      drawDust(dt)
+
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
@@ -141,19 +212,16 @@ export default function PhotoGlobe({ photos }: Props) {
       window.removeEventListener('pointercancel', onUp)
       document.body.classList.remove('is-dragging')
     }
-  }, [geom, items])
+  }, [geom])
 
   return (
     <div className="ring-scene">
       <div className="ring-tilt">
         <div className="ring" ref={ringRef}>
-          {items.map((item, index) => (
+          {items.map((item) => (
             <figure
               className="cell"
               key={item.key}
-              ref={(node) => {
-                cellRefs.current[index] = node
-              }}
               style={{
                 opacity: ROW_OPACITY[item.row],
                 width: `${geom.w}px`,
@@ -174,6 +242,7 @@ export default function PhotoGlobe({ photos }: Props) {
           ))}
         </div>
       </div>
+      <canvas className="dust" ref={dustRef} aria-hidden="true" />
     </div>
   )
 }

@@ -173,46 +173,16 @@ a {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-/* 右侧：打散成稀疏颗粒并逐渐淡出 —— 粒子消散 */
-.cell.dissolve,
-.cell.appear {
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  -webkit-mask-image: radial-gradient(circle, #000 40%, transparent 52%);
-  mask-image: radial-gradient(circle, #000 40%, transparent 52%);
-}
+/* 边缘粒子层：由 canvas 绘制，只在照片墙最外侧几列喷出 */
 
-.cell.dissolve {
-  -webkit-mask-size: 9px 9px;
-  mask-size: 9px 9px;
-  animation: dustOut 2.6s ease-in-out infinite alternate;
+.dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
 }
-
-/* 左侧：细密颗粒由淡到实 —— 粒子聚拢出现 */
-.cell.appear {
-  -webkit-mask-size: 4.5px 4.5px;
-  mask-size: 4.5px 4.5px;
-  animation: dustIn 2.6s ease-in-out infinite alternate;
-}
-
-@keyframes dustOut {
-  from {
-    opacity: 0.85;
-  }
-  to {
-    opacity: 0.42;
-  }
-}
-
-@keyframes dustIn {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 0.96;
-  }
-}
-
 /* ---------- 链接 ---------- */
 .links {
   display: flex;
@@ -293,10 +263,5 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .chip {
     transition: none;
-  }
-
-  .cell.dissolve,
-  .cell.appear {
-    animation: none;
   }
 }
