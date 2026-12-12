@@ -19,13 +19,19 @@ const ROW_OFFSETS = [-2, -1, 0, 1, 2]
 const ROW_OPACITY: Record<number, number> = { [-2]: 0.5, [-1]: 0.78, 0: 1, 1: 0.78, 2: 0.5 }
 
 const PERSPECTIVE = 2200
-// 只让最靠边的这几列产生粒子（|sin| 越大越靠边）
-const EDGE_THRESHOLD = 0.93
-const MAX_PARTICLES = 260
+// 边缘消散带：|sin| 超过 0.93 开始快速化散，到 0.995 完全消失
+const FADE_START = 0.962
+const FADE_END = 0.999
+const MAX_PARTICLES = 420
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
 export default function PhotoGlobe({ photos }: Props) {
   const ringRef = useRef<HTMLDivElement>(null)
   const dustRef = useRef<HTMLCanvasElement>(null)
+  const cellRefs = useRef<(HTMLElement | null)[]>([])
+  const lastOpacity = useRef<number[]>([])
+  const lastFactor = useRef<number[]>([])
   const dustState = useRef<{ particles: Particle[]; ctx: CanvasRenderingContext2D | null }>({
     particles: [],
     ctx: null,
@@ -49,7 +55,7 @@ export default function PhotoGlobe({ photos }: Props) {
   const items = useMemo(() => {
     const { R, h, cols } = geom
     const gapY = h * 1.06
-    const out: { key: string; src: string; row: number; transform: string }[] = []
+    const out: { key: string; src: string; row: number; u: number; transform: string }[] = []
 
     for (const row of ROW_OFFSETS) {
       for (let col = 0; col < cols; col++) {
@@ -59,6 +65,7 @@ export default function PhotoGlobe({ photos }: Props) {
           key: `${row}-${col}`,
           src: photos[index % photos.length],
           row,
+          u: (deg * Math.PI) / 180,
           transform:
             `translate(-50%, -50%) rotateY(${deg.toFixed(2)}deg) ` +
             `translateZ(${R.toFixed(1)}px) translateY(${(row * gapY).toFixed(1)}px)`,
@@ -79,6 +86,7 @@ export default function PhotoGlobe({ photos }: Props) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const state = { rotation: 0, velocity: 0, dragging: false, lastX: 0 }
     const gapY = geom.h * 1.06
+    const { R, cols, back } = geom
 
     let raf = 0
     let prev = performance.now()
@@ -94,38 +102,69 @@ export default function PhotoGlobe({ photos }: Props) {
       }
     }
 
-    const emit = (rotDeg: number) => {
-      const list = dustState.current.particles
-      if (list.length > MAX_PARTICLES) return
-
+    // 每一帧：按位置更新每张照片的透明度（边缘淡出），并从正在淡出的卡片上喷粒子
+    const updateEdges = (rotDeg: number) => {
       const rot = (rotDeg * Math.PI) / 180
       const cx = canvas.clientWidth / 2
       const cy = canvas.clientHeight / 2
-      const { R, cols, back } = geom
+      const list = dustState.current.particles
+      const canEmit = list.length < MAX_PARTICLES
 
       for (let col = 0; col < cols; col++) {
         const a = (col / cols) * Math.PI * 2 + rot
         const sin = Math.sin(a)
-        if (Math.abs(sin) < EDGE_THRESHOLD) continue
+        const edge = Math.abs(sin)
+        const factor =
+          edge <= FADE_START ? 1 : clamp01((FADE_END - edge) / (FADE_END - FADE_START))
 
         const x = R * sin
         const z = R * Math.cos(a) - back
         const scale = PERSPECTIVE / (PERSPECTIVE - z)
+        const sx = cx + x * scale
         const side = sin > 0 ? 1 : -1
+        const halfW = (geom.w * scale * Math.abs(Math.cos(a))) / 2
+        const halfH = (geom.h * scale) / 2
 
-        for (const row of ROW_OFFSETS) {
-          if (Math.random() > 0.055) continue
-          const sx = cx + x * scale + (side < 0 ? -20 - Math.random() * 50 : Math.random() * 14)
-          const sy = cy + row * gapY * scale + (Math.random() - 0.5) * 16
-          list.push({
-            x: sx,
-            y: sy,
-            vx: side > 0 ? 24 + Math.random() * 70 : 20 + Math.random() * 55,
-            vy: (Math.random() - 0.5) * 34,
-            life: 0,
-            maxLife: 1 + Math.random() * 0.9,
-            size: 0.7 + Math.random() * 1.3,
-          })
+        for (let ri = 0; ri < ROW_OFFSETS.length; ri++) {
+          const index = ri * cols + col
+          const node = cellRefs.current[index]
+          const opacity = ROW_OPACITY[ROW_OFFSETS[ri]] * factor
+          const sy = cy + ROW_OFFSETS[ri] * gapY * scale
+
+          // 刚进入消散带：把整张照片“打碎”，按卡片面积喷出一片粒子
+          if (canEmit && factor < 0.82 && (lastFactor.current[index] ?? 1) >= 0.82) {
+            const burst = 20
+            for (let k = 0; k < burst; k++) {
+              list.push({
+                x: sx + (Math.random() - 0.5) * 2 * halfW,
+                y: sy + (Math.random() - 0.5) * 2 * halfH,
+                vx: side > 0 ? 34 + Math.random() * 90 : 30 + Math.random() * 70,
+                vy: (Math.random() - 0.5) * 60,
+                life: 0,
+                maxLife: 1.1 + Math.random() * 1.2,
+                size: 0.6 + Math.random() * 1.5,
+              })
+            }
+          }
+          lastFactor.current[index] = factor
+
+          if (node && Math.abs((lastOpacity.current[index] ?? 1) - opacity) > 0.015) {
+            node.style.opacity = opacity.toFixed(3)
+            lastOpacity.current[index] = opacity
+          }
+
+          // 消散过程中持续少量溢出
+          if (canEmit && factor < 0.99 && Math.random() < (1 - factor) * 0.07) {
+            list.push({
+              x: sx + (Math.random() - 0.5) * 2 * halfW,
+              y: sy + (Math.random() - 0.5) * 2 * halfH,
+              vx: side > 0 ? 30 + Math.random() * 80 : 26 + Math.random() * 64,
+              vy: (Math.random() - 0.5) * 40,
+              life: 0,
+              maxLife: 1 + Math.random() * 0.9,
+              size: 0.7 + Math.random() * 1.4,
+            })
+          }
         }
       }
     }
@@ -133,11 +172,9 @@ export default function PhotoGlobe({ photos }: Props) {
     const drawDust = (dt: number) => {
       if (!ctx) return
       const list = dustState.current.particles
-      const w = canvas.clientWidth
-      const h = canvas.clientHeight
-      ctx.clearRect(0, 0, w, h)
-
+      ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight)
       ctx.globalCompositeOperation = 'lighter'
+
       for (let i = list.length - 1; i >= 0; i--) {
         const p = list[i]
         p.life += dt
@@ -149,8 +186,8 @@ export default function PhotoGlobe({ photos }: Props) {
         p.y += p.vy * dt
 
         const t = p.life / p.maxLife
-        const alpha = Math.sin(Math.PI * t) * 0.75
-        ctx.fillStyle = `rgba(198, 216, 255, ${alpha.toFixed(3)})`
+        const alpha = Math.sin(Math.PI * t) * 0.8
+        ctx.fillStyle = `rgba(200, 218, 255, ${alpha.toFixed(3)})`
         ctx.beginPath()
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
         ctx.fill()
@@ -167,10 +204,10 @@ export default function PhotoGlobe({ photos }: Props) {
         state.velocity *= Math.pow(0.02, dt)
         if (Math.abs(state.velocity) < 0.3) state.velocity = 0
       }
-      el.style.transform = `translateZ(${-geom.back}px) rotateY(${state.rotation}deg)`
+      el.style.transform = `translateZ(${-back}px) rotateY(${state.rotation}deg)`
 
       resizeCanvas()
-      emit(state.rotation)
+      updateEdges(state.rotation)
       drawDust(dt)
 
       raf = requestAnimationFrame(tick)
@@ -218,10 +255,13 @@ export default function PhotoGlobe({ photos }: Props) {
     <div className="ring-scene">
       <div className="ring-tilt">
         <div className="ring" ref={ringRef}>
-          {items.map((item) => (
+          {items.map((item, index) => (
             <figure
               className="cell"
               key={item.key}
+              ref={(node) => {
+                cellRefs.current[index] = node
+              }}
               style={{
                 opacity: ROW_OPACITY[item.row],
                 width: `${geom.w}px`,
