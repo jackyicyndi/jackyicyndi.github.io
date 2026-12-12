@@ -16,7 +16,7 @@ const page = await browser.newPage()
 await page.setViewport({ width: W, height: H, isMobile: W < 600, deviceScaleFactor: 2 })
 page.on('pageerror', (e) => console.log('PAGEERROR: ' + e.message))
 
-const resp = await page.goto(TARGET, { waitUntil: 'networkidle0', timeout: 60000 })
+const resp = await page.goto(TARGET, { waitUntil: 'domcontentloaded', timeout: 60000 })
 console.log('STATUS=' + resp.status())
 console.log('TITLE=' + (await page.title()))
 await page.waitForSelector('h1', { timeout: 30000 })

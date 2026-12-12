@@ -41,7 +41,7 @@ export default function Starfield() {
     let nextMeteorAt = performance.now() + 2500
 
     const buildStars = () => {
-      const count = Math.round((w * h) / 8200)
+      const count = Math.round((w * h) / 6800)
       stars = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,

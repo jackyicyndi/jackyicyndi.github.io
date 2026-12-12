@@ -49,11 +49,80 @@ a {
   pointer-events: none;
 }
 
-/* ---------- 照片星环 ---------- */
+/* ---------- 页面骨架：标题 / 星环 / 链接 三段 ---------- */
+.stage {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(8px, 1.6vh, 20px);
+  padding: clamp(22px, 4.5vh, 52px) 5vw clamp(20px, 4vh, 44px);
+  pointer-events: none;
+}
+
+.stage > * {
+  pointer-events: auto;
+}
+
+/* ---------- 标题 ---------- */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.kicker {
+  margin: 0;
+  font-size: clamp(0.58rem, 1vw, 0.7rem);
+  letter-spacing: 0.62em;
+  text-indent: 0.62em;
+  color: rgba(190, 208, 255, 0.72);
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.6rem, 3.9vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
+  line-height: 1.22;
+  color: #fff;
+  text-shadow:
+    0 0 10px rgba(255, 255, 255, 0.55),
+    0 0 22px rgba(196, 214, 255, 0.85),
+    0 0 48px rgba(140, 166, 255, 0.7),
+    0 0 92px rgba(96, 122, 245, 0.5);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: clamp(0.7rem, 1.15vw, 0.8rem);
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+
+/* ---------- 照片星环所在的中间段 ---------- */
+.ring-slot {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 220px;
+  max-height: 56vh;
+  overflow: hidden;
+}
+
+/* 照片墙的上下边缘靠行的透明度淡出，不需要额外遮罩 */
+
 .ring-scene {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 1;
   display: grid;
   place-items: center;
   perspective: 2200px;
@@ -85,6 +154,7 @@ a {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   box-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.95);
+  transition: opacity 0.45s ease;
 }
 
 .cell img {
@@ -103,85 +173,52 @@ a {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-/* 中间留出一块暗区，让标题干净地浮在星环中央 */
-.veil {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 34% 17% at 50% 46%,
-      rgba(0, 0, 0, 0.92) 0%,
-      rgba(0, 0, 0, 0.76) 46%,
-      rgba(0, 0, 0, 0.3) 74%,
-      rgba(0, 0, 0, 0) 96%
-    ),
-    linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0.92) 0%,
-      rgba(0, 0, 0, 0) 17%,
-      rgba(0, 0, 0, 0) 83%,
-      rgba(0, 0, 0, 0.92) 100%
-    );
+/* 右侧：打散成稀疏颗粒并逐渐淡出 —— 粒子消散 */
+.cell.dissolve,
+.cell.appear {
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-image: radial-gradient(circle, #000 40%, transparent 52%);
+  mask-image: radial-gradient(circle, #000 40%, transparent 52%);
 }
 
-/* ---------- 标题与链接 ---------- */
-.stage {
-  position: relative;
-  z-index: 3;
-  min-height: 100vh;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 1.8vh, 20px);
-  padding: 8vh 5vw;
-  text-align: center;
-  pointer-events: none;
+.cell.dissolve {
+  -webkit-mask-size: 9px 9px;
+  mask-size: 9px 9px;
+  animation: dustOut 2.6s ease-in-out infinite alternate;
 }
 
-.stage > * {
-  pointer-events: auto;
+/* 左侧：细密颗粒由淡到实 —— 粒子聚拢出现 */
+.cell.appear {
+  -webkit-mask-size: 4.5px 4.5px;
+  mask-size: 4.5px 4.5px;
+  animation: dustIn 2.6s ease-in-out infinite alternate;
 }
 
-.kicker {
-  margin: 0;
-  font-size: clamp(0.6rem, 1.1vw, 0.72rem);
-  letter-spacing: 0.62em;
-  text-indent: 0.62em;
-  color: rgba(180, 200, 255, 0.6);
-  text-transform: uppercase;
+@keyframes dustOut {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0.42;
+  }
 }
 
-.title {
-  margin: 0;
-  font-size: clamp(1.6rem, 3.9vw, 3.1rem);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-indent: 0.1em;
-  line-height: 1.24;
-  color: #fff;
-  text-shadow:
-    0 0 18px rgba(150, 178, 255, 0.55),
-    0 0 46px rgba(96, 122, 255, 0.35),
-    0 0 90px rgba(70, 90, 220, 0.28);
+@keyframes dustIn {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.96;
+  }
 }
 
-.subtitle {
-  margin: 0;
-  font-size: clamp(0.72rem, 1.2vw, 0.82rem);
-  letter-spacing: 0.18em;
-  color: var(--muted);
-}
-
+/* ---------- 链接 ---------- */
 .links {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  margin-top: clamp(20px, 4vh, 40px);
 }
 
 /* 上排 4 个、下排 3 个，各自居中 */
@@ -229,31 +266,19 @@ a {
 }
 
 @media (max-width: 640px) {
-  .veil {
-    background:
-      radial-gradient(
-        ellipse 46% 20% at 50% 46%,
-        rgba(0, 0, 0, 0.94) 0%,
-        rgba(0, 0, 0, 0.8) 46%,
-        rgba(0, 0, 0, 0.28) 78%,
-        rgba(0, 0, 0, 0) 98%
-      ),
-      linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0.95) 0%,
-        rgba(0, 0, 0, 0) 22%,
-        rgba(0, 0, 0, 0) 78%,
-        rgba(0, 0, 0, 0.95) 100%
-      );
-  }
-
   .stage {
-    padding: 7vh 6vw;
+    padding: 18px 5vw 22px;
+    gap: 6px;
   }
 
   .title {
     letter-spacing: 0.06em;
     text-indent: 0.06em;
+  }
+
+  .ring-slot {
+    min-height: 200px;
+    max-height: 38vh;
   }
 
   .links {
@@ -268,5 +293,10 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .chip {
     transition: none;
+  }
+
+  .cell.dissolve,
+  .cell.appear {
+    animation: none;
   }
 }
