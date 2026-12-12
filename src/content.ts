@@ -1,28 +1,50 @@
 // 全站内容都在这里，改文字不用碰组件。
 
 export const site = {
-  name: 'jackyicyndi',
-  role: '一句话介绍自己',
+  kicker: 'FOR CYNDI',
+  title: '爱是永恒，凌是唯一',
+  subtitle: '拖动画布可以转动照片星环',
 }
 
-// 照片环里的图片。按顺序排列，数量决定圆环的密度。
-// 换成你自己的照片：把文件放进 public/photos/，再把这里的路径改成对应文件名。
-export const photos: string[] = [
-  '/photos/01.webp',
-  '/photos/02.webp',
-  '/photos/03.webp',
-  '/photos/04.webp',
-  '/photos/05.webp',
-  '/photos/06.webp',
-  '/photos/07.webp',
-  '/photos/08.webp',
-  '/photos/09.webp',
-  '/photos/10.webp',
-]
+// 照片环里的图片。数量越多越密，组件会按顺序循环取用。
+// 换成你自己的照片：把文件放进 public/photos/，再改这里的路径。
+export const photos: string[] = Array.from(
+  { length: 40 },
+  (_, i) => `/photos/${String(i + 1).padStart(2, '0')}.webp`,
+)
 
-// 圆环下面那一排链接。
-export const links = [
-  { label: 'GitHub', href: 'https://github.com/jackyicyndi', note: '代码与项目' },
-  { label: 'Bilibili', href: 'https://space.bilibili.com/', note: '视频与直播' },
-  { label: '邮箱', href: 'mailto:hello@example.com', note: '有事联系' },
+export type LinkItem = {
+  label: string
+  icon: string
+  href: string
+}
+
+export const links: LinkItem[] = [
+  { label: 'jacky 微博', icon: '/icons/sinaweibo.svg', href: 'https://weibo.com/u/7844893932' },
+  { label: '王心凌微博', icon: '/icons/sinaweibo.svg', href: 'https://weibo.com/u/1504965390' },
+  {
+    label: '王心凌工作室',
+    icon: '/icons/sinaweibo.svg',
+    href: 'https://weibo.com/u/7756529615',
+  },
+  {
+    label: '王心凌 Instagram',
+    icon: '/icons/instagram.svg',
+    href: 'https://www.instagram.com/cyndiloves2sing/',
+  },
+  {
+    label: '王心凌 QQ 音乐',
+    icon: '/icons/qqmusic.svg',
+    href: 'https://y.qq.com/n/ryqq_v2/singer/003RVAdJ1YT5AI',
+  },
+  {
+    label: '王心凌 Spotify',
+    icon: '/icons/spotify.svg',
+    href: 'https://open.spotify.com/artist/3AroL2oDPiAnMpTmIQv3KP',
+  },
+  {
+    label: '王心凌 YouTube',
+    icon: '/icons/youtube.svg',
+    href: 'https://www.youtube.com/@cyndiwang_official',
+  },
 ]

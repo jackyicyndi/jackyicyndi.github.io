@@ -1,37 +1,38 @@
-import PhotoRing from './components/PhotoRing'
+import PhotoGlobe from './components/PhotoGlobe'
+import Starfield from './components/Starfield'
 import { links, photos, site } from './content'
 
 export default function App() {
   return (
-    <main className="board">
-      <header className="masthead">
-        <h1>{site.name}</h1>
-        <p>{site.role}</p>
-      </header>
+    <>
+      <Starfield />
 
-      <PhotoRing photos={photos} />
+      <div className="globe-layer" aria-hidden="true">
+        <PhotoGlobe photos={photos} count={110} />
+      </div>
 
-      <nav className="links" aria-label="站外链接">
-        {links.map((link, i) => (
-          <a
-            key={link.label}
-            className="link"
-            href={link.href}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className="idx">{String(i + 1).padStart(2, '0')}</span>
-            <span className="label">{link.label}</span>
-            <span className="note">{link.note}</span>
-            <span className="arrow">↗</span>
-          </a>
-        ))}
-      </nav>
+      <div className="veil" aria-hidden="true" />
 
-      <footer className="foot">
-        <span>© 2026 {site.name}</span>
-        <span>拖动照片环可以手动旋转</span>
-      </footer>
-    </main>
+      <main className="stage">
+        <p className="kicker">{site.kicker}</p>
+        <h1 className="title">{site.title}</h1>
+        <p className="subtitle">{site.subtitle}</p>
+
+        <nav className="links" aria-label="相关链接">
+          {links.map((link) => (
+            <a
+              key={link.label}
+              className="chip"
+              href={link.href}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <img src={link.icon} alt="" width={15} height={15} />
+              <span>{link.label}</span>
+            </a>
+          ))}
+        </nav>
+      </main>
+    </>
   )
 }

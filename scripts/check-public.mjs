@@ -5,6 +5,7 @@ const TARGET = process.argv[2] || 'http://127.0.0.1:5173/'
 const OUT = process.argv[3] || 'shot.png'
 const W = Number(process.argv[4] || 1280)
 const H = Number(process.argv[5] || 900)
+const DELAY = Number(process.argv[6] || 0)
 
 const browser = await puppeteer.launch({
   executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -25,6 +26,8 @@ const overflow = await page.evaluate(
   () => document.documentElement.scrollWidth > window.innerWidth + 1,
 )
 console.log('overflow=' + overflow)
+
+if (DELAY > 0) await new Promise((r) => setTimeout(r, DELAY))
 
 await page.screenshot({ path: OUT })
 await browser.close()
