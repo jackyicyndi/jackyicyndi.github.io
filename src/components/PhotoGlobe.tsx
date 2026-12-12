@@ -4,22 +4,22 @@ type Props = {
   photos: string[]
 }
 
-// 三层圆管位置（角度制）：中圈正对镜头 → 正方；内外两圈向外/向内翻折 → 压扁
-const ROWS = [50, 90, 130]
+// 照片立在圆柱面上，围成一圈：平视过去就是圆柱体的那一面。
+// 中间的位置正对镜头，越往左右两侧越转过去。
+const ROW_OFFSETS = [-2, -1, 0, 1, 2]
 
-// 立体照片星环：照片贴在圆管表面，围成一圈悬在标题后面。
 export default function PhotoGlobe({ photos }: Props) {
   const ringRef = useRef<HTMLDivElement>(null)
-  const [geom, setGeom] = useState({ R: 340, r: 74, w: 38, cols: 32 })
+  const [geom, setGeom] = useState({ R: 560, w: 52, h: 68, cols: 44, back: 800 })
 
   useEffect(() => {
     const calc = () => {
-      const R = Math.min(330, Math.max(180, window.innerWidth * 0.215))
-      const r = R * 0.22
-      const w = Math.min(42, Math.max(28, R * 0.11))
-      // 每张卡之间留出约 1.7 倍卡宽的间距，避免叠在一起
-      const cols = Math.max(14, Math.round((2 * Math.PI * R) / (w * 1.7)))
-      setGeom({ R, r, w, cols })
+      const R = Math.min(860, Math.max(320, window.innerWidth * 0.57))
+      const w = Math.min(60, Math.max(38, R * 0.074))
+      const h = w * 1.3
+      const cols = Math.max(18, Math.round((2 * Math.PI * R) / (w * 1.55)))
+      // 整个圆柱往后退，让照片墙落在标题后面
+      setGeom({ R, w, h, cols, back: R + 100 })
     }
     calc()
     window.addEventListener('resize', calc)
@@ -27,37 +27,20 @@ export default function PhotoGlobe({ photos }: Props) {
   }, [])
 
   const items = useMemo(() => {
-    const { R, r, cols } = geom
+    const { R, h, cols } = geom
+    const gapY = h * 1.06
     const out: { key: string; src: string; transform: string }[] = []
 
-    for (const vDeg of ROWS) {
-      const v = (vDeg * Math.PI) / 180
+    for (const row of ROW_OFFSETS) {
       for (let col = 0; col < cols; col++) {
-        const u = (col / cols) * Math.PI * 2
-        const cosU = Math.cos(u)
-        const sinU = Math.sin(u)
-        const cosV = Math.cos(v)
-        const sinV = Math.sin(v)
-
-        const x = (R + r * cosV) * cosU
-        const y = (R + r * cosV) * sinU
-        const z = r * sinV
-
-        // 法线指向圆管外表面
-        const nx = cosV * cosU
-        const ny = cosV * sinU
-        const nz = sinV
-
-        const yaw = (Math.atan2(nx, nz) * 180) / Math.PI
-        const pitch = (-Math.asin(ny) * 180) / Math.PI
+        const deg = (col / cols) * 360
         const index = out.length
-
         out.push({
-          key: `${vDeg}-${col}`,
+          key: `${row}-${col}`,
           src: photos[index % photos.length],
           transform:
-            `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) ` +
-            `rotateY(${yaw.toFixed(1)}deg) rotateX(${pitch.toFixed(1)}deg)`,
+            `translate(-50%, -50%) rotateY(${deg.toFixed(2)}deg) ` +
+            `translateZ(${R.toFixed(1)}px) translateY(${(row * gapY).toFixed(1)}px)`,
         })
       }
     }
@@ -81,7 +64,7 @@ export default function PhotoGlobe({ photos }: Props) {
         state.velocity *= Math.pow(0.02, dt)
         if (Math.abs(state.velocity) < 0.3) state.velocity = 0
       }
-      el.style.transform = `rotateZ(${state.rotation}deg)`
+      el.style.transform = `translateZ(${-geom.back}px) rotateY(${state.rotation}deg)`
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
@@ -121,7 +104,7 @@ export default function PhotoGlobe({ photos }: Props) {
       window.removeEventListener('pointercancel', onUp)
       document.body.classList.remove('is-dragging')
     }
-  }, [])
+  }, [geom.back])
 
   return (
     <div className="ring-scene">
@@ -133,7 +116,7 @@ export default function PhotoGlobe({ photos }: Props) {
               key={item.key}
               style={{
                 width: `${geom.w}px`,
-                height: `${geom.w * 1.28}px`,
+                height: `${geom.h}px`,
                 transform: item.transform,
               }}
             >
