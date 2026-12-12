@@ -1,0 +1,104 @@
+# 项目交接说明（HANDOFF）
+
+> 换新会话时，让 AI 先读这个文件，就能接上之前的全部上下文。
+
+## 一句话
+
+给王心凌做的应援主页：黑底星空 + 四行横向滚动的照片墙 + 中央大标题 + 七个官方链接。
+
+- **线上**：https://jackyicyndi.github.io
+- **仓库**：https://github.com/jackyicyndi/jackyicyndi.github.io
+- **本地**：`C:\Users\jacky\Documents\deepseek-harness\default-workspace\my-site`
+
+## 技术栈
+
+React 18 + TypeScript + Vite 5。无后端，纯静态，GitHub Pages 托管，推送即自动构建发布。
+
+```
+src/
+  App.tsx                页面结构：标题区 / 照片区 / 链接区
+  content.ts             全站文案与链接（改文字只改这里）
+  styles.css             全部样式
+  components/
+    Starfield.tsx        星空 canvas：星星 + 流星
+    PhotoStream.tsx      照片墙：四行滚动、拖动、边缘淡出
+public/
+  sprite.webp            80 张照片拼成的雪碧图（唯一图片请求）
+  photos/                原始单张照片（001.webp ~ 080.webp）
+  icons/                 微博 / Instagram / QQ音乐 / Spotify / YouTube 图标
+scripts/
+  gen-photos.py          生成占位照片
+  gen-sprite.py          把 photos/ 拼成 sprite.webp
+.github/workflows/deploy.yml   推送到 main 自动部署
+```
+
+## 当前效果参数
+
+| 项目 | 值 | 位置 |
+|---|---|---|
+| 标题 | 爱是永恒，凌是唯一 | `content.ts` 的 `site.title` |
+| 副标题 | FOREVER LOVE | `App.tsx` 里写死 |
+| 眉标 | FOR CYNDI | `content.ts` 的 `site.kicker` |
+| 行数 | 4 行（手机 3 行） | `PhotoStream.tsx` 的 `rows` |
+| 每行照片 | 20 张，四行互不重复 | `content.ts` 的 `photos` 长度 80 |
+| 滚动速度 | 32 / 42 / 36 / 46 px/s | `SPEEDS` |
+| 首尾行透明度 | 55% / 100% / 100% / 28% | `ROW_OPACITY` |
+| 两侧淡出宽度 | 160px | `EDGE_FADE` |
+| 拖动 | 按住左右拖，松手带惯性 | `state.velocity = dx * 16` |
+| 星星数量 | 约 380 颗（1440×900） | `Starfield.tsx` 的 `w*h/3400` |
+| 星星分布 | 60% 外围 + 40% 上下空白带 | `buildStars` 里的极坐标逻辑 |
+| 流星 | 每 1.2–3.4 秒一颗 | `nextMeteorAt = now + 1200 + ...` |
+| 背景 | 纯黑 #000，无星云 | `styles.css` |
+
+## 换照片（三步）
+
+1. 照片放进 `my-site\public\photos\`，命名 `001.webp`、`002.webp` …… `080.webp`
+   - 建议统一竖构图 3:4（如 900×1200），比例不同会被裁边
+   - 张数不是 80 的话，同时改 `content.ts` 里 `photos` 的 `length`
+2. 在 `my-site` 目录运行（用 DSH 自带的 python）：
+   ```powershell
+   python scripts/gen-sprite.py
+   ```
+3. 提交推送：
+   ```powershell
+   git add -A
+   git commit -m "换成真实照片"
+   git push
+   ```
+
+## 发布流程
+
+`git push` → GitHub Actions 自动 `npm install` + `npm run build` + 发布到 Pages，约 1–2 分钟生效。
+
+查看进度：仓库 Actions 页，或调
+`https://api.github.com/repos/jackyicyndi/jackyicyndi.github.io/actions/runs?per_page=1`
+
+## 这台机器的环境坑（重要）
+
+1. **没有全局 Node**：真实的 Node 装在 `C:\Users\jacky\nodejs`，已加入用户 PATH（`node -v` 应显示 v26.15.0）。
+2. **没有全局 Git**：Git 是便携版，在 `C:\Users\jacky\git\cmd\git.exe`，也已加入用户 PATH。
+3. **PowerShell 执行策略是 Restricted**：所以 `npm.ps1` / `npx.ps1` 被改名为 `.disabled`，`npm` 走 `npm.cmd`。启动脚本用 `start.cmd`，不要用 `.ps1`。
+4. **Steam++ / Watt Toolkit 加速器会破坏 git**：它把 github.com 劫持到 127.0.0.1 并做中间人；开着的时候 `git push` 报证书错误。**用 git 前先把它关掉**（关闭后它会自动还原 hosts）。
+5. **github.com 偶发 TLS/连接重置**：这个网络下常见，`git push` 失败就重试几次，通常第二次就成功。
+
+## 常用命令
+
+```powershell
+cd C:\Users\jacky\Documents\deepseek-harness\default-workspace\my-site
+npm run dev        # 本地开发 http://localhost:5173
+npm run build      # 构建到 dist/
+npm run preview    # 预览构建产物
+```
+
+## 待办
+
+- [ ] 用王心凌的真实照片替换 80 张占位图
+- [ ] 需要的话挂自定义域名（现在用的是免费的 `jackyicyndi.github.io`）
+- [ ] 链接已全部指向官方账号，无需再改
+
+## 历史决策记录
+
+- 最初是深色博客单页 → 白板风格 → 3D 照片球 → 3D 圆柱环 → **最终定为平面横向照片流**（用户明确要平的）
+- 粒子特效做过三版（CSS 点阵遮罩 / canvas 边缘粒子 / 照片碎裂），**最终全部撤掉**，只保留两端透明度淡出
+- 图片最初 40 张单请求 → 160 张 → 因为加载慢改成雪碧图并降到 **80 张**
+- `FOREVER LOVE` 一行是后加的，位置在标题正下方
