@@ -22,6 +22,7 @@ for i in range(1, COLS * ROWS + 1):
     row = (i - 1) // COLS
     sheet.paste(img, (col * TW, row * TH))
 
-sheet.save(OUT, "WEBP", quality=80, method=6)
+sheet.save(OUT, "WEBP", quality=74, method=6)
 print(f"sprite {sheet.size[0]}x{sheet.size[1]}  {OUT.stat().st_size // 1024} KB")
+
 
