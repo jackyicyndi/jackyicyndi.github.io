@@ -9,7 +9,7 @@ SRC = ROOT / "public" / "photos"
 OUT = ROOT / "public" / "sprite.webp"
 
 COLS, ROWS = 10, 8
-TW, TH = 240, 312  # 单格尺寸，比例 1:1.3
+TW, TH = 200, 260  # 单格尺寸，比例 1:1.3
 
 sheet = Image.new("RGB", (COLS * TW, ROWS * TH), (10, 10, 16))
 
@@ -22,7 +22,8 @@ for i in range(1, COLS * ROWS + 1):
     row = (i - 1) // COLS
     sheet.paste(img, (col * TW, row * TH))
 
-sheet.save(OUT, "WEBP", quality=74, method=6)
+sheet.save(OUT, "WEBP", quality=72, method=6)
 print(f"sprite {sheet.size[0]}x{sheet.size[1]}  {OUT.stat().st_size // 1024} KB")
+
 
 
