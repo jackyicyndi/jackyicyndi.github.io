@@ -40,8 +40,8 @@ scripts/
 | 副标题 | FOREVER LOVE | `App.tsx` 里写死 |
 | 眉标 | FOR CYNDI | `content.ts` 的 `site.kicker` |
 | 行数 | 4 行（手机 3 行） | `PhotoStream.tsx` 的 `rows` |
-| 每行照片 | 20 张，四行互不重复 | `content.ts` 的 `photos` 长度 80 |
-| 滚动速度 | 32 / 42 / 36 / 46 px/s | `SPEEDS` |
+| 照片循环 | 四行共用 80 张序列，起点各错开 20 张，每行独立回绕 | `PhotoStream.tsx` 的 `stride` |
+| 滚动速度 | 32 / 42 / 36 / 46 px/s（四行不同速） | `SPEEDS` |
 | 首尾行透明度 | 55% / 100% / 100% / 28% | `ROW_OPACITY` |
 | 两侧淡出宽度 | 160px | `EDGE_FADE` |
 | 拖动 | 按住左右拖，松手带惯性 | `state.velocity = dx * 16` |

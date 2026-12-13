@@ -4,13 +4,13 @@ type Props = {
   photos: string[]
 }
 
-// 照片条从左往右滚动，两端淡入淡出；可以按住左右拖动。
-const SPEEDS = [32, 42, 36, 46] // 每一行的速度，稍作差异有点视差
+// 四行共用同一条 1→80 的序列，各自起点错开；速度不同保留视差。
+const SPEEDS = [32, 42, 36, 46]
 const EDGE_FADE = 160 // 两侧淡出带的宽度（px）
 // 首尾两行整体压暗，中间两行保持原样
 const ROW_OPACITY = [0.55, 1, 1, 0.28]
 
-// 160 张照片拼成一张 10×16 的雪碧图，整页只请求一次
+// 80 张照片拼成一张 10×8 的雪碧图，整页只请求一次
 const SPRITE_COLS = 10
 const SPRITE_ROWS = 8
 
@@ -21,7 +21,7 @@ export default function PhotoStream({ photos }: Props) {
   const nodeRefs = useRef<(HTMLElement | null)[][]>([])
   const opacityCache = useRef<number[][]>([])
 
-  const [geom, setGeom] = useState({ rows: 4, itemW: 100, itemH: 130, step: 110, perCopy: 12 })
+  const [geom, setGeom] = useState({ rows: 4, itemW: 100, itemH: 130, step: 110, perCopy: 13 })
 
   useEffect(() => {
     const calc = () => {
@@ -38,24 +38,23 @@ export default function PhotoStream({ photos }: Props) {
     return () => window.removeEventListener('resize', calc)
   }, [])
 
-  // 把照片按行切成互不重复的几段：160 张 → 4 行 × 40 张
+  // 每行都按“整条 80 张”的顺序排布，只是起点错开；循环长度 = 80 格的宽度
   const rowsData = useMemo(() => {
-    const total = photos.length
-    const perRow = Math.max(1, Math.floor(total / geom.rows))
+    const total = Math.max(photos.length, 1)
+    const stride = Math.max(1, Math.floor(total / geom.rows))
+    const length = total + geom.perCopy + 2
     return Array.from({ length: geom.rows }, (_, r) =>
-      Array.from(
-        { length: geom.perCopy * 2 },
-        (_, i) => (r * perRow + (i % perRow)) % total,
-      ),
+      Array.from({ length }, (_, i) => (r * stride + i) % total),
     )
   }, [geom, photos])
 
   useEffect(() => {
-    const { rows, itemW, step, perCopy } = geom
-    const stripW = perCopy * step
+    const { rows, itemW, step } = geom
+    const total = Math.max(photos.length, 1)
+    const stripW = total * step
 
     const state = {
-      offsets: Array.from({ length: rows }, () => -stripW),
+      offsets: Array.from({ length: rows }, (_, r) => -stripW - r * step * 2),
       dragging: false,
       lastX: 0,
       velocity: 0,
@@ -92,6 +91,7 @@ export default function PhotoStream({ photos }: Props) {
         const rowNodes = nodeRefs.current[r]
         if (!rowNodes) continue
         const cache = (opacityCache.current[r] ||= [])
+        const rowOpacity = ROW_OPACITY[r] ?? 1
 
         for (let i = 0; i < rowNodes.length; i++) {
           const node = rowNodes[i]
@@ -100,7 +100,7 @@ export default function PhotoStream({ photos }: Props) {
 
           const fadeIn = clamp01((x + itemW) / EDGE_FADE)
           const fadeOut = clamp01((W - (x + itemW)) / EDGE_FADE)
-          const opacity = Math.min(fadeIn, fadeOut) * (ROW_OPACITY[r] ?? 1)
+          const opacity = Math.min(fadeIn, fadeOut) * rowOpacity
 
           if (Math.abs((cache[i] ?? -1) - opacity) > 0.02) {
             node.style.opacity = opacity.toFixed(3)
@@ -157,7 +157,7 @@ export default function PhotoStream({ photos }: Props) {
       window.removeEventListener('pointercancel', onUp)
       document.body.classList.remove('is-dragging')
     }
-  }, [geom])
+  }, [geom, photos])
 
   const spriteW = SPRITE_COLS * geom.itemW
   const spriteH = SPRITE_ROWS * geom.itemH
