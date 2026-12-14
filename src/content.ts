@@ -12,6 +12,12 @@ export const photos: string[] = Array.from(
   (_, i) => `/photos/${String(i + 1).padStart(2, '0')}.webp`,
 )
 
+// 圣诞树上的 21 个磁带盒（专辑封面）
+export const albums: string[] = Array.from(
+  { length: 21 },
+  (_, i) => `/albums/${String(i + 1).padStart(2, '0')}.webp`,
+)
+
 export type LinkItem = {
   label: string
   icon: string
