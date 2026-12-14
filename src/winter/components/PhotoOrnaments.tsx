@@ -21,30 +21,14 @@ interface LoadedMediaTexture {
 }
 
 function createFallbackTexture(): THREE.CanvasTexture {
+  // 贴图加载完成前保持透明，加载好会自动显现
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createLinearGradient(0, 0, 256, 256);
-    grad.addColorStop(0, '#0c3b27');
-    grad.addColorStop(1, '#1e5c45');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = 'rgba(255, 216, 117, 0.7)';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(18, 18, 220, 220);
-    ctx.fillStyle = '#ffd875';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('MERRY', 128, 118);
-    ctx.fillText('CHRISTMAS', 128, 154);
-  }
+  canvas.width = 4;
+  canvas.height = 4;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-
 function useDynamicMediaTextures(items: MediaItem[], lazyVideos: boolean): LoadedMediaTexture[] {
   const fallback = useMemo(() => createFallbackTexture(), []);
   const fallbackEntry = useMemo<LoadedMediaTexture>(
