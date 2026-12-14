@@ -102,3 +102,13 @@ npm run preview    # 预览构建产物
 - 粒子特效做过三版（CSS 点阵遮罩 / canvas 边缘粒子 / 照片碎裂），**最终全部撤掉**，只保留两端透明度淡出
 - 图片最初 40 张单请求 → 160 张 → 因为加载慢改成雪碧图并降到 **80 张**
 - `FOREVER LOVE` 一行是后加的，位置在标题正下方
+
+## 圣诞树页（3D 星河）
+
+- 技术：直接移植自 `Feng-PH/warm-winter-christmas-tree`（MIT）：Three.js + R3F + Drei + Postprocessing（Bloom/Vignette）+ OrbitControls
+- 源文件在 `src/winter/`：`WinterTree.tsx`（入口）、`components/`（TreeFoliage 82k 粒子、TreeDecorations、TopStar、PhotoOrnaments、CosmicGenesisFX、CosmicBackdrop、OpticalFlares、CameraDirector）、`config/treeConfig.ts`、`media.ts`（21 张专辑图，替代原仓库的 virtual:photo-manifest）
+- 已去掉：手势识别（MediaPipe）、视频背景、上传/调试 HUD、缩放
+- 保留：14.2 秒星河创生开场、82k 粒子（手机会自动降到 48k）、镜头运镜 + 拖拽旋转 + 自动旋转、点击照片放大、顶部球体星
+- 按钮：右下「重播星河」「消散/聚合」；`?skipIntro=1` 可跳过开场
+- 入口：第一页向下滚 / 右下箭头翻到第二页；`WinterTree` 是懒加载 chunk（gzip ~285KB），翻到第二页才加载
+- 原仓库自带素材（三角洲游戏图/视频）未带入；照片用 `public/albums/01-21.webp`
