@@ -3,6 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MathUtils } from 'three';
 import type { MediaItem } from '../media';
+import { OpenableCase } from './OpenableCase';
 import {
   TREE_CONFIG,
   clamp01,
@@ -593,6 +594,7 @@ export function PhotoOrnaments({
         const cardTex =
           activeVideoOverlay?.cardIndex === i ? activeVideoOverlay.texture : entry.texture;
         const { photoW, photoH } = getPolaroidDimensions(entry.aspect);
+        const isOpenable = i === 1;
 
         return (
           <group
@@ -608,31 +610,42 @@ export function PhotoOrnaments({
               document.body.style.cursor = 'auto';
             }}
           >
-            {/* 正面：透明背景的磁带盒贴图 */}
-            <mesh geometry={unitPlane} position={[0, 0, 0.018]} scale={[photoW, photoH, 1]}>
-              <meshBasicMaterial
-                map={cardTex}
-                transparent
-                alphaTest={0.25}
-                toneMapped={false}
-                side={THREE.FrontSide}
+            {isOpenable ? (
+              <OpenableCase
+                open={selectedCardIndex === i && mode === 'FORMED'}
+                width={photoW}
+                height={photoH}
+                frontTexture={cardTex}
               />
-            </mesh>
-            {/* 背面 */}
-            <mesh
-              geometry={unitPlane}
-              position={[0, 0, -0.018]}
-              rotation={[0, Math.PI, 0]}
-              scale={[photoW, photoH, 1]}
-            >
-              <meshBasicMaterial
-                map={cardTex}
-                transparent
-                alphaTest={0.25}
-                toneMapped={false}
-                side={THREE.FrontSide}
-              />
-            </mesh>
+            ) : (
+              <>
+                {/* 正面：透明背景的磁带盒贴图 */}
+                <mesh geometry={unitPlane} position={[0, 0, 0.018]} scale={[photoW, photoH, 1]}>
+                  <meshBasicMaterial
+                    map={cardTex}
+                    transparent
+                    alphaTest={0.25}
+                    toneMapped={false}
+                    side={THREE.FrontSide}
+                  />
+                </mesh>
+                {/* 背面 */}
+                <mesh
+                  geometry={unitPlane}
+                  position={[0, 0, -0.018]}
+                  rotation={[0, Math.PI, 0]}
+                  scale={[photoW, photoH, 1]}
+                >
+                  <meshBasicMaterial
+                    map={cardTex}
+                    transparent
+                    alphaTest={0.25}
+                    toneMapped={false}
+                    side={THREE.FrontSide}
+                  />
+                </mesh>
+              </>
+            )}
           </group>
         );
       })}

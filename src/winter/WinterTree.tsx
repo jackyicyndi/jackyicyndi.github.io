@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Environment, Lightformer, PerspectiveCamera } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
@@ -19,6 +19,7 @@ import { FairyLights, ChristmasElements, TreeBaseGifts } from './components/Tree
 import { PhotoOrnaments } from './components/PhotoOrnaments'
 import { CameraDirector } from './components/CameraDirector'
 import { defaultMediaItems } from './media'
+import { zoomCamera } from './interactionState'
 
 type Props = {
   active: boolean
@@ -134,6 +135,28 @@ export default function WinterTree({ active }: Props) {
     })
   }, [])
 
+  // 滚轮仍然翻页：把树页画布上的滚轮事件拦住，不让 OrbitControls 抢走（Ctrl+滚轮除外）
+  useEffect(() => {
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) return
+      const t = e.target as Element | null
+      if (t && typeof t.closest === 'function' && t.closest('.winter-root')) {
+        e.stopPropagation()
+      }
+    }
+    window.addEventListener('wheel', onWheel, { capture: true, passive: true })
+    return () => window.removeEventListener('wheel', onWheel, { capture: true })
+  }, [])
+
+  // 调试用：?openCard=1 直接打开指定编号的盒子
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get('openCard')
+    if (p === null) return
+    const idx = Number(p)
+    const timer = window.setTimeout(() => setSelectedCardIndex(Number.isFinite(idx) ? idx : null), 400)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   return (
     <div className="winter-root">
       <Canvas
@@ -158,6 +181,24 @@ export default function WinterTree({ active }: Props) {
       </Canvas>
 
       <div className="winter-controls">
+        <div className="winter-zoom">
+          <button
+            type="button"
+            className="winter-btn winter-zoom-btn"
+            onClick={() => zoomCamera(0.86)}
+            aria-label="放大"
+          >
+            ＋
+          </button>
+          <button
+            type="button"
+            className="winter-btn winter-zoom-btn"
+            onClick={() => zoomCamera(1 / 0.86)}
+            aria-label="缩小"
+          >
+            －
+          </button>
+        </div>
         <button type="button" className="winter-btn" onClick={replayIntro}>
           重播星河
         </button>

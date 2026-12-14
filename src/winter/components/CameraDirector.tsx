@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { interactionState } from '../interactionState';
 import {
   TREE_CONFIG,
   smoothstep,
@@ -146,6 +147,7 @@ export function CameraDirector({
 
   useFrame((_, delta) => {
     const clampedDelta = Math.min(delta, 0.05);
+    interactionState.controls = controlsRef.current;
 
     if (mode === 'INTRO') {
       formedElapsedRef.current = 0;
@@ -200,6 +202,7 @@ export function CameraDirector({
 
     const ctrl = controlsRef.current;
     if (ctrl) {
+      ctrl.enabled = !interactionState.lockOrbit;
       ctrl.autoRotateSpeed = smoothstep(0.0, 2.2, formedElapsedRef.current) * 0.24;
       if (Math.abs(rotationSpeed) > 0.0005) {
         ctrl.setAzimuthalAngle(ctrl.getAzimuthalAngle() + rotationSpeed);
@@ -221,7 +224,7 @@ export function CameraDirector({
       ref={controlsRef}
       enabled={mode !== 'INTRO'}
       enablePan={false}
-      enableZoom={false}
+      enableZoom
       enableDamping
       dampingFactor={0.06}
       minDistance={22 * portraitScale}

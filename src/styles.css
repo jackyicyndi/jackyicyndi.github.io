@@ -323,6 +323,22 @@ a {
   color: #fff;
 }
 
+.winter-zoom {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.winter-zoom-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  line-height: 1;
+}
+
 @media (max-width: 640px) {
   .stage {
     padding: 18px 5vw 22px;

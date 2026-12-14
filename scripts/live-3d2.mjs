@@ -6,8 +6,9 @@ await p.goto('https://jackyicyndi.github.io/?skipIntro=1', { waitUntil: 'domcont
 await new Promise((r) => setTimeout(r, 1500))
 await p.evaluate(() => { const el = document.querySelector('.pages'); if (el) el.scrollTo({ top: el.clientHeight, behavior: 'instant' }) })
 await p.waitForSelector('.winter-root canvas', { timeout: 90000 })
-await new Promise((r) => setTimeout(r, 22000))
+await new Promise((r) => setTimeout(r, 30000))
 await p.screenshot({ path: 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\live-3d-tree2.png' })
 console.log('done')
 await b.close()
+
 
