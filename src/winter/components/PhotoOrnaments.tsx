@@ -626,15 +626,11 @@ export function PhotoOrnaments({
           >
             {/* 正面：透明背景的磁带盒贴图 */}
             <mesh geometry={unitPlane} position={[0, 0, 0.018]} scale={[photoW, photoH, 1]}>
-              <meshStandardMaterial
+              <meshBasicMaterial
                 map={cardTex}
                 transparent
                 alphaTest={0.25}
-                roughness={0.55}
-                metalness={0.05}
-                emissive="#ffffff"
-                emissiveMap={cardTex}
-                emissiveIntensity={0.32}
+                toneMapped={false}
                 side={THREE.FrontSide}
               />
             </mesh>
@@ -645,15 +641,11 @@ export function PhotoOrnaments({
               rotation={[0, Math.PI, 0]}
               scale={[photoW, photoH, 1]}
             >
-              <meshStandardMaterial
+              <meshBasicMaterial
                 map={cardTex}
                 transparent
                 alphaTest={0.25}
-                roughness={0.55}
-                metalness={0.05}
-                emissive="#ffffff"
-                emissiveMap={cardTex}
-                emissiveIntensity={0.32}
+                toneMapped={false}
                 side={THREE.FrontSide}
               />
             </mesh>
