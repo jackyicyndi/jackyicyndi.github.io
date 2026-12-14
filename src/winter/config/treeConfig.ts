@@ -77,8 +77,8 @@ export const TREE_CONFIG = {
     totalDuration: 14.2,
   },
   camera: {
-    heroPos: new THREE.Vector3(0, 1.2, 47),
-    heroTarget: new THREE.Vector3(0, -0.4, 0),
+    heroPos: new THREE.Vector3(0, 0.9, 43),
+    heroTarget: new THREE.Vector3(0, -0.9, 0),
     fov: 44,
   },
 } as const;

@@ -7,7 +7,7 @@ export interface MediaItem {
 }
 
 export const defaultMediaItems: MediaItem[] = Array.from({ length: 21 }, (_, i) => ({
-  url: `/albums/${String(i + 1).padStart(2, '0')}.webp`,
+  url: `/albums/case-${String(i + 1).padStart(2, '0')}.webp`,
   kind: 'image' as const,
   label: '',
 }))

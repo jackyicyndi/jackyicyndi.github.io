@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MathUtils } from 'three';
@@ -380,7 +380,7 @@ export function PhotoOrnaments({
       const chaosOrbitSpeed = ring === 0 ? 0.05 : -0.035;
 
       const isFeatured = i % 6 === 0;
-      const baseScale = isFeatured ? 1.16 : 0.88 + rand() * 0.22;
+      const baseScale = isFeatured ? 1.55 : 1.2 + rand() * 0.28;
       const borderColor =
         TREE_CONFIG.colors.borders[Math.floor(rand() * TREE_CONFIG.colors.borders.length)];
 
@@ -608,13 +608,7 @@ export function PhotoOrnaments({
         const entry = entries[i % entries.length];
         const cardTex =
           activeVideoOverlay?.cardIndex === i ? activeVideoOverlay.texture : entry.texture;
-        const isVideo = entry.item.kind === 'video';
-        const { photoW, photoH, borderW, borderH, borderOffsetY } = getPolaroidDimensions(
-          entry.aspect
-        );
-        const frameColor = isVideo ? '#f7e9cf' : '#f7efe2';
-        const frameEmissive = isVideo ? '#f0c469' : '#f7efe2';
-        const frameEmissiveIntensity = isVideo ? 0.22 : 0.14;
+        const { photoW, photoH } = getPolaroidDimensions(entry.aspect);
 
         return (
           <group
@@ -630,92 +624,39 @@ export function PhotoOrnaments({
               document.body.style.cursor = 'auto';
             }}
           >
-            {/* Front face */}
-            <group position={[0, 0, 0.018]}>
-              <mesh geometry={unitPlane} scale={[photoW, photoH, 1]}>
-                <meshStandardMaterial
-                  map={cardTex}
-                  color="#d8d4cc"
-                  roughness={0.88}
-                  metalness={0}
-                  emissive="#ffffff"
-                  emissiveMap={cardTex}
-                  emissiveIntensity={0.44}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-              <mesh
-                geometry={unitPlane}
-                position={[0, borderOffsetY, -0.006]}
-                scale={[borderW, borderH, 1]}
-              >
-                <meshStandardMaterial
-                  color={frameColor}
-                  emissive={frameEmissive}
-                  emissiveIntensity={frameEmissiveIntensity}
-                  roughness={0.76}
-                  metalness={isVideo ? 0.12 : 0.04}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-              <mesh
-                geometry={unitPlane}
-                position={[0, borderOffsetY, -0.012]}
-                scale={[borderW + 0.05, borderH + 0.05, 1]}
-              >
-                <meshStandardMaterial
-                  color="#f0c469"
-                  emissive="#f0c469"
-                  emissiveIntensity={0.28}
-                  roughness={0.28}
-                  metalness={0.72}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-            </group>
-            {/* Back face */}
-            <group position={[0, 0, -0.018]} rotation={[0, Math.PI, 0]}>
-              <mesh geometry={unitPlane} scale={[photoW, photoH, 1]}>
-                <meshStandardMaterial
-                  map={cardTex}
-                  color="#d8d4cc"
-                  roughness={0.88}
-                  metalness={0}
-                  emissive="#ffffff"
-                  emissiveMap={cardTex}
-                  emissiveIntensity={0.44}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-              <mesh
-                geometry={unitPlane}
-                position={[0, borderOffsetY, -0.006]}
-                scale={[borderW, borderH, 1]}
-              >
-                <meshStandardMaterial
-                  color={frameColor}
-                  emissive={frameEmissive}
-                  emissiveIntensity={frameEmissiveIntensity}
-                  roughness={0.76}
-                  metalness={isVideo ? 0.12 : 0.04}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-              <mesh
-                geometry={unitPlane}
-                position={[0, borderOffsetY, -0.012]}
-                scale={[borderW + 0.05, borderH + 0.05, 1]}
-              >
-                <meshStandardMaterial
-                  color="#f0c469"
-                  emissive="#f0c469"
-                  emissiveIntensity={0.28}
-                  roughness={0.28}
-                  metalness={0.72}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-            </group>
+            {/* 正面：透明背景的磁带盒贴图 */}
+            <mesh geometry={unitPlane} position={[0, 0, 0.018]} scale={[photoW, photoH, 1]}>
+              <meshStandardMaterial
+                map={cardTex}
+                transparent
+                alphaTest={0.25}
+                roughness={0.55}
+                metalness={0.05}
+                emissive="#ffffff"
+                emissiveMap={cardTex}
+                emissiveIntensity={0.32}
+                side={THREE.FrontSide}
+              />
+            </mesh>
+            {/* 背面 */}
+            <mesh
+              geometry={unitPlane}
+              position={[0, 0, -0.018]}
+              rotation={[0, Math.PI, 0]}
+              scale={[photoW, photoH, 1]}
+            >
+              <meshStandardMaterial
+                map={cardTex}
+                transparent
+                alphaTest={0.25}
+                roughness={0.55}
+                metalness={0.05}
+                emissive="#ffffff"
+                emissiveMap={cardTex}
+                emissiveIntensity={0.32}
+                side={THREE.FrontSide}
+              />
+            </mesh>
           </group>
         );
       })}

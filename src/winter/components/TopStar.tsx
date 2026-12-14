@@ -11,114 +11,7 @@ import {
   type TreeMode,
 } from '../config/treeConfig';
 
-// --- 1. Luminous Crystal Glass Galaxy Sphere Shader ---
-const ORB_VERTEX = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec3 vLocalPos;
-
-  void main() {
-    vLocalPos = normalize(position);
-    vec4 worldPos = modelMatrix * vec4(position, 1.0);
-    vNormal = normalize(mat3(modelMatrix) * normal);
-    vViewDir = normalize(cameraPosition - worldPos.xyz);
-    gl_Position = projectionMatrix * viewMatrix * worldPos;
-  }
-`;
-
-const ORB_FRAGMENT = /* glsl */ `
-  uniform float uTime;
-  uniform float uIgnite;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying vec3 vLocalPos;
-
-  float hash3(vec3 p) {
-    p = fract(p * 0.3183099 + 0.1);
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-
-  float noise3(vec3 x) {
-    vec3 i = floor(x);
-    vec3 f = fract(x);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash3(i + vec3(0,0,0)), hash3(i + vec3(1,0,0)), f.x),
-          mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
-      mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x),
-          mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y),
-      f.z
-    );
-  }
-
-  float fbm(vec3 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-      v += a * noise3(p);
-      p = p * 2.04 + vec3(1.7, 9.2, 4.3);
-      a *= 0.5;
-    }
-    return v;
-  }
-
-  void main() {
-    vec3 N = normalize(vNormal);
-    vec3 V = normalize(vViewDir);
-    float ndotv = clamp(dot(N, V), 0.0, 1.0);
-    float fresnel = pow(max(0.0001, 1.0 - ndotv), 3.6);
-
-    // Domain-warped swirling miniature Milky Way spiral inside the crystal glass
-    float a = uTime * 0.24;
-    mat2 rot = mat2(cos(a), -sin(a), sin(a), cos(a));
-    vec3 p = vLocalPos;
-    p.xz = rot * p.xz;
-
-    float warp = fbm(p * 2.2 + vec3(0.0, uTime * 0.08, 0.0));
-    float neb1 = fbm(p * 3.1 + warp * 1.45);
-    float neb2 = fbm(p * 5.4 - vec3(uTime * 0.12, 0.0, uTime * 0.09) + neb1 * 1.6);
-    float swirl = smoothstep(0.34, 0.82, neb2);
-    float wisps = smoothstep(0.50, 0.86, neb1 * neb2 * 2.1);
-
-    // Warm peach-gold miniature sun-core glowing in lower-left interior
-    vec3 sunPos = normalize(vec3(-0.36, -0.22, 0.78));
-    float sunDot = max(0.0, dot(vLocalPos, sunPos));
-    float sunCore = pow(max(0.0001, sunDot), 10.0);
-    float sunHalo = pow(max(0.0001, sunDot), 2.8) * 0.52;
-
-    // Ignition glow rising from bottom-center where the orb kisses the tree apex
-    vec3 apexKiss = normalize(vec3(0.0, -0.82, 0.57));
-    float apexGlow = pow(max(0.0001, dot(vLocalPos, apexKiss)), 5.0) * uIgnite;
-
-    float stars = pow(max(0.0001, noise3(p * 26.0 + uTime * 0.08)), 16.0) * 3.2;
-
-    // Upper-right crystal glass specular highlight
-    vec3 keyDir = normalize(vec3(0.45, 0.65, 0.62));
-    float glassSpec = pow(max(0.0, dot(N, keyDir)), 36.0) * 0.90;
-
-    vec3 deepIndigo = vec3(0.02, 0.04, 0.11);
-    vec3 iceBlue = vec3(0.24, 0.48, 0.92);
-    vec3 champagneNebula = vec3(0.72, 0.56, 0.74);
-    vec3 pearlWisp = vec3(0.98, 0.95, 1.08);
-    vec3 peachSun = vec3(1.18, 0.78, 0.42);
-    vec3 rimPearlGold = vec3(1.10, 1.06, 1.04);
-
-    vec3 col = mix(deepIndigo, iceBlue, neb1 * 0.74);
-    col = mix(col, champagneNebula, swirl * 0.56);
-    col += pearlWisp * wisps * 0.66;
-    col += peachSun * (sunCore * 0.44 + sunHalo * 0.22);
-    col += vec3(1.18, 1.12, 0.98) * (stars * 0.84 + apexGlow * 0.10);
-    col += rimPearlGold * fresnel * (1.12 + 0.12 * uIgnite);
-    col += vec3(1.18, 1.16, 1.12) * (glassSpec * 0.52);
-
-    col = clamp(col, 0.0, 1.28);
-    float alpha = clamp(0.84 + fresnel * 0.16, 0.0, 0.98);
-    gl_FragColor = vec4(col, alpha);
-  }
-`;
-
-// --- 2. Clean Photographic Anamorphic Starburst & Apex-Kiss Sunburst ---
+// --- 1. 暖金色星芒光晕（替换掉原本的星球） ---
 const ORB_FLARE_VERTEX = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -149,19 +42,18 @@ const ORB_FLARE_FRAGMENT = /* glsl */ `
     float diag1 = exp(-abs(d.y) * 58.0) * exp(-abs(d.x) * 4.2) * outsideOrb;
     float diag2 = exp(-abs(d.x) * 58.0) * exp(-abs(d.y) * 4.2) * outsideOrb;
 
-    // Crisp small apex-kiss starlight spark + gentle halo (eliminates whiteout U-glare at t=11.4)
     vec2 kissP = p - vec2(0.0, -0.17);
     float kissR = length(kissP);
     float kissGlow = exp(-kissR * kissR * 82.0) + exp(-kissR * kissR * 24.0) * 0.16;
 
     float rayStrength = uSteady * 0.58 + uSurge * 0.44;
-    vec3 whiteHot = vec3(1.38, 1.36, 1.38);
-    vec3 champagneWhite = vec3(1.35, 1.18, 0.90);
-    vec3 iceLav = vec3(0.94, 1.02, 1.28);
+    vec3 whiteHot = vec3(1.42, 1.24, 0.86);
+    vec3 champagneWhite = vec3(1.42, 1.12, 0.62);
+    vec3 amber = vec3(1.34, 0.82, 0.34);
 
     vec3 col = whiteHot * (horizStreak * 1.0 + vertStreak * 0.72 + (diag1 + diag2) * 0.50) * rayStrength;
-    col += iceLav * rimHalo * (0.48 + 0.26 * uSurge);
-    col += champagneWhite * kissGlow * (uSurge * 0.32 + uSteady * 0.14);
+    col += amber * rimHalo * (0.50 + 0.28 * uSurge);
+    col += champagneWhite * kissGlow * (uSurge * 0.34 + uSteady * 0.16);
 
     col = clamp(col, 0.0, 1.55);
     float alpha = clamp(
@@ -174,7 +66,7 @@ const ORB_FLARE_FRAGMENT = /* glsl */ `
   }
 `;
 
-// --- 3. 650 Ultra-Fine Twinkling Crystal-Dust Corona Sparks ---
+// --- 2. 星周围的暖色光尘 ---
 const CORONA_VERTEX = /* glsl */ `
   attribute float aPhase;
   attribute float aSize;
@@ -210,6 +102,17 @@ const CORONA_FRAGMENT = /* glsl */ `
   }
 `;
 
+// 五角星的轮廓点（用于生成星形几何与 LED 灯点）
+function buildStarPoints(outer: number, inner: number): THREE.Vector2[] {
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (Math.PI / 5) * i - Math.PI / 2;
+    pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r));
+  }
+  return pts;
+}
+
 interface TopStarProps {
   mode: TreeMode;
   introTimeRef: MutableRefObject<number>;
@@ -217,18 +120,60 @@ interface TopStarProps {
 
 export function TopStar({ mode, introTimeRef }: TopStarProps) {
   const groupRef = useRef<THREE.Group>(null);
-  const orbMatRef = useRef<THREE.ShaderMaterial>(null);
+  const starRef = useRef<THREE.Group>(null);
   const coronaRef = useRef<THREE.Points>(null);
   const coronaMatRef = useRef<THREE.ShaderMaterial>(null);
   const flareRef = useRef<THREE.Mesh>(null);
   const flareMatRef = useRef<THREE.ShaderMaterial>(null);
   const chaosRef = useRef(0);
 
-  const orbUniforms = useMemo(() => ({ uTime: { value: 0 }, uIgnite: { value: 0 } }), []);
   const flareUniforms = useMemo(() => ({ uTime: { value: 0 }, uSurge: { value: 0 }, uSteady: { value: 0 } }), []);
   const coronaUniforms = useMemo(() => ({ uTime: { value: 0 }, uScale: { value: 1 } }), []);
 
-  // 650 ultra-fine twinkling crystal-dust sparks hugging the orb rim closely
+  // 五角星实体 + 线框
+  const { starGeo, edgeGeo, ledPositions, wirePositions } = useMemo(() => {
+    const pts = buildStarPoints(2.15, 0.9);
+    const shape = new THREE.Shape(pts);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.5,
+      bevelEnabled: true,
+      bevelThickness: 0.1,
+      bevelSize: 0.09,
+      bevelSegments: 2,
+      curveSegments: 1,
+    });
+    geo.center();
+    geo.computeVertexNormals();
+    const edges = new THREE.EdgesGeometry(geo, 25);
+
+    // 灯串骨架：中心到各个角 + 内层小五角星
+    const wire: number[] = [];
+    const innerPts = pts.map((p) => p.clone().multiplyScalar(0.52));
+    for (const p of pts) wire.push(0, 0, 0, p.x, p.y, 0);
+    for (let i = 0; i < innerPts.length; i++) {
+      const a = innerPts[i];
+      const b = innerPts[(i + 1) % innerPts.length];
+      wire.push(a.x, a.y, 0, b.x, b.y, 0);
+    }
+    const wirePositions = new Float32Array(wire);
+
+    // 沿五角星轮廓取点 → LED 灯珠
+    const led: number[] = [];
+    const zs = [-0.44, 0.44];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const count = i % 2 === 0 ? 7 : 4;
+      for (let k = 1; k < count; k++) {
+        const t = k / count;
+        for (const z of zs) {
+          led.push(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, z);
+        }
+      }
+    }
+    return { starGeo: geo, edgeGeo: edges, ledPositions: new Float32Array(led), wirePositions };
+  }, []);
+
   const { coronaPos, coronaColors, coronaSizes, coronaPhases } = useMemo(() => {
     const rand = createSeededRandom(10102026);
     const count = 650;
@@ -239,17 +184,17 @@ export function TopStar({ mode, introTimeRef }: TopStarProps) {
 
     const palette = [
       new THREE.Color('#ffffff'),
-      new THREE.Color('#e6f0ff'),
-      new THREE.Color('#ffe6b0'),
-      new THREE.Color('#d8c8ff'),
-      new THREE.Color('#bae6fd'),
+      new THREE.Color('#fff3d1'),
+      new THREE.Color('#ffe0a3'),
+      new THREE.Color('#ffc46b'),
+      new THREE.Color('#ffb24f'),
     ];
 
     for (let i = 0; i < count; i++) {
       const u = rand() * 2 - 1;
       const phi = rand() * Math.PI * 2;
       const horiz = Math.sqrt(Math.max(0, 1 - u * u));
-      const r = 1.98 + Math.pow(rand(), 1.65) * 0.67;
+      const r = 2.1 + Math.pow(rand(), 1.65) * 1.0;
       coronaPos[i * 3] = r * horiz * Math.cos(phi);
       coronaPos[i * 3 + 1] = r * u;
       coronaPos[i * 3 + 2] = r * horiz * Math.sin(phi);
@@ -264,13 +209,35 @@ export function TopStar({ mode, introTimeRef }: TopStarProps) {
     return { coronaPos, coronaColors, coronaSizes, coronaPhases };
   }, []);
 
+  // LED 灯珠的闪烁参数
+  const { ledSizes, ledPhases } = useMemo(() => {
+    const n = ledPositions.length / 3;
+    const sizes = new Float32Array(n);
+    const phases = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      sizes[i] = 2.0 + Math.random() * 1.0;
+      phases[i] = Math.random();
+    }
+    return { ledSizes: sizes, ledPhases: phases };
+  }, [ledPositions]);
+
+  const ledColors = useMemo(() => {
+    const n = ledPositions.length / 3;
+    const arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      arr[i * 3] = 1.0;
+      arr[i * 3 + 1] = 0.94 + Math.random() * 0.05;
+      arr[i * 3 + 2] = 0.7 + Math.random() * 0.1;
+    }
+    return arr;
+  }, [ledPositions]);
+
   useFrame((state, delta) => {
     const metrics = computeIntroMetrics(introTimeRef.current);
     const t = metrics.t;
     const elapsed = state.clock.elapsedTime;
     const { upwardGrowEnd, orbBloomEnd, totalDuration } = TREE_CONFIG.intro;
 
-    // Deterministic intro scale (zero lag on frozen seek frames); damp only CHAOS toggle
     const targetChaos = mode === 'CHAOS' ? 1 : 0;
     chaosRef.current = MathUtils.damp(chaosRef.current, targetChaos, 3.0, delta);
     const scale = metrics.orbIgnite * (1 - chaosRef.current);
@@ -279,16 +246,14 @@ export function TopStar({ mode, introTimeRef }: TopStarProps) {
       groupRef.current.scale.setScalar(Math.max(0.0001, scale));
       groupRef.current.visible = scale > 0.005;
     }
+    if (starRef.current) {
+      starRef.current.rotation.y = Math.sin(elapsed * 0.35) * 0.35;
+    }
 
     const ignitionPeak =
       smoothstep(upwardGrowEnd - 0.15, upwardGrowEnd + 0.65, t) *
       (1 - smoothstep(orbBloomEnd - 0.1, totalDuration - 0.5, t));
     const steadyGlow = smoothstep(upwardGrowEnd - 0.35, upwardGrowEnd + 0.6, t) * (1 - chaosRef.current);
-
-    if (orbMatRef.current) {
-      orbMatRef.current.uniforms.uTime.value = elapsed;
-      orbMatRef.current.uniforms.uIgnite.value = ignitionPeak;
-    }
 
     if (coronaRef.current && coronaMatRef.current) {
       coronaRef.current.rotation.y += delta * 0.20;
@@ -299,7 +264,7 @@ export function TopStar({ mode, introTimeRef }: TopStarProps) {
 
     if (flareRef.current && flareMatRef.current) {
       flareRef.current.quaternion.copy(state.camera.quaternion);
-      const flareScale = 20.0 + ignitionPeak * 5.5;
+      const flareScale = 18.0 + ignitionPeak * 5.0;
       flareRef.current.scale.setScalar(flareScale);
       flareMatRef.current.uniforms.uTime.value = elapsed;
       flareMatRef.current.uniforms.uSurge.value = ignitionPeak * (1 - chaosRef.current);
@@ -308,7 +273,7 @@ export function TopStar({ mode, introTimeRef }: TopStarProps) {
   });
 
   return (
-    <group ref={groupRef} position={[0, TREE_CONFIG.tree.height / 2 + 1.85, 0]}>
+    <group ref={groupRef} position={[0, TREE_CONFIG.tree.height / 2 + 2.55, 0]}>
       <mesh ref={flareRef} renderOrder={1}>
         <planeGeometry args={[1, 1]} />
         <shaderMaterial
@@ -323,17 +288,46 @@ export function TopStar({ mode, introTimeRef }: TopStarProps) {
       </mesh>
 
       <Float speed={1.5} rotationIntensity={0.04} floatIntensity={0.11}>
-        <mesh renderOrder={2}>
-          <sphereGeometry args={[1.95, 56, 56]} />
-          <shaderMaterial
-            ref={orbMatRef}
-            vertexShader={ORB_VERTEX}
-            fragmentShader={ORB_FRAGMENT}
-            uniforms={orbUniforms}
-            transparent
-            depthWrite={false}
-          />
-        </mesh>
+        <group ref={starRef}>
+          {/* 实心星体：暖金，自发光让 bloom 吃进去 */}
+          <mesh geometry={starGeo} renderOrder={2}>
+            <meshStandardMaterial
+              color="#8a5a18"
+              emissive="#ffc247"
+              emissiveIntensity={1.35}
+              roughness={0.36}
+              metalness={0.45}
+            />
+          </mesh>
+          {/* 线框，模拟 LED 灯串的金线 */}
+          <lineSegments geometry={edgeGeo} renderOrder={3}>
+            <lineBasicMaterial color="#ffc96b" transparent opacity={0.8} blending={THREE.AdditiveBlending} depthWrite={false} />
+          </lineSegments>
+          {/* 灯串骨架：辐条 + 内层星 */}
+          <lineSegments renderOrder={3}>
+            <bufferGeometry>
+              <bufferAttribute attach="attributes-position" args={[wirePositions, 3]} />
+            </bufferGeometry>
+            <lineBasicMaterial color="#ffb14d" transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} />
+          </lineSegments>
+          {/* 沿轮廓的 LED 灯珠 */}
+          <points renderOrder={4}>
+            <bufferGeometry>
+              <bufferAttribute attach="attributes-position" args={[ledPositions, 3]} />
+              <bufferAttribute attach="attributes-aColor" args={[ledColors, 3]} />
+              <bufferAttribute attach="attributes-aSize" args={[ledSizes, 1]} />
+              <bufferAttribute attach="attributes-aPhase" args={[ledPhases, 1]} />
+            </bufferGeometry>
+            <shaderMaterial
+              vertexShader={CORONA_VERTEX}
+              fragmentShader={CORONA_FRAGMENT}
+              uniforms={coronaUniforms}
+              transparent
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </points>
+        </group>
 
         <points ref={coronaRef} renderOrder={3}>
           <bufferGeometry>
