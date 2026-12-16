@@ -124,3 +124,13 @@ npm run preview    # 预览构建产物
   - 拖动时通过 `src/tree/interactionState.ts` 锁住 OrbitControls（`CameraDirector` 里每帧读取）
   - 调试：`?skipIntro=1&openCard=1` 直接打开 02 盒
 - 模板文件在 `scripts/templates/`（`_case.html`、`_tray.html`、`_tape.html`、`_lidback.html`），重新生成贴图：`node scripts/render-textures.mjs`（需要先起 dev server，再手动用 Pillow 把 PNG 转成 webp——当前的转换命令没有包进脚本）
+
+## 2026-12-17 树底粒子收录机 + 拖放转场 + 播放器界面（音频未接）
+
+- **树底光粒子收录机**（图一造型）：`src/tree/boombox/shape.ts` 点阵 + `src/tree/boombox/ParticleBoombox.tsx`（Canvas 2D 光粒子，叠加发光）；固定屏幕下方居中 `.tree-boombox`，和树共用开场时间轴（`smootherstep(4.4, 10.6, introTimeRef)`）一起由光粒子汇聚成形。播放器界面复用同一个组件放大。
+- **开盒后镜头继续转**：`CameraDirector` 里 `autoRotate` 改为每帧判断，开盒不再暂停旋转；只有实际拖盒子/拖磁带时由 `interactionState.lockOrbit` 暂停旋转并锁住 OrbitControls，松手恢复。选中的盒子/照片改为悬在镜头正前方、正对镜头（`PhotoOrnaments`），树在背后继续转。
+- **拖放**：只有 02《爱你》可开盒（其他 20 张按用户要求暂不做）。小磁带拖进收录机区域（DOM 矩形 + 外扩判定）松手 → 进入播放器界面；拖动中用 `onTapeDragMove` 给收录机加 `.is-hover` 高亮。
+- **播放器界面** `src/tree/PlayerOverlay.tsx`：放大的粒子收录机，专辑封面画在中间磁带仓；控件只有：播放/暂停、进度条、快退/快进 15s、快退/快进 60s；播完自动暂停；「← 返回」或 Esc 回树页，同时重置盒子（`selectedCardIndex = null`，合上归位）和播放器（空）。
+- **音频未接**：进度/±15s/±60s 目前用 180s 占位时长模拟（`PLACEHOLDER_DURATION`），接上《爱你》的音频文件后替换成真实播放。
+- 调试：`?skipIntro=1&openCard=1` 打开 02 盒；`?player=1` 直接看播放器界面。
+- 回归：新增粒子收录机 Canvas 后再测高帧率抓帧（467 帧）没有暗闪，`scripts/flicker-check.mjs` + Python 分析。

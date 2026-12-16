@@ -7,6 +7,7 @@ import {
   QUALITY_PROFILES,
   TREE_CONFIG,
   detectIsMobileDevice,
+  smootherstep,
   type ResolvedQuality,
   type TreeMode,
 } from './config/treeConfig'
@@ -19,6 +20,8 @@ import { FairyLights, ChristmasElements, TreeBaseGifts } from './components/Tree
 import { PhotoOrnaments } from './components/PhotoOrnaments'
 import { CameraDirector } from './components/CameraDirector'
 import { defaultMediaItems } from './media'
+import ParticleBoombox from './boombox/ParticleBoombox'
+import PlayerOverlay from './PlayerOverlay'
 
 type Props = {
   active: boolean
@@ -31,6 +34,8 @@ interface SceneProps {
   selectedCardIndex: number | null
   onIntroComplete: () => void
   onSelectCard: (idx: number | null) => void
+  onTapeDragMove?: (clientX: number, clientY: number) => void
+  onTapeRelease?: (clientX: number, clientY: number) => void
 }
 
 // 场景完全按参考仓库 Warm Winter Christmas Tree 的 App 场景搭建：
@@ -42,6 +47,8 @@ function ChristmasExperience({
   selectedCardIndex,
   onIntroComplete,
   onSelectCard,
+  onTapeDragMove,
+  onTapeRelease,
 }: SceneProps) {
   return (
     <>
@@ -61,7 +68,7 @@ function ChristmasExperience({
         mode={mode}
         introTimeRef={introTimeRef}
         freezeIntro={false}
-        pauseAutoRotate={selectedCardIndex !== null}
+        pauseAutoRotate={false}
         rotationSpeed={0}
         pitchSpeed={0}
         onIntroComplete={onIntroComplete}
@@ -94,6 +101,8 @@ function ChristmasExperience({
           lazyVideos={quality === 'smooth'}
           selectedCardIndex={selectedCardIndex}
           onSelectCard={onSelectCard}
+          onTapeDragMove={onTapeDragMove}
+          onTapeRelease={onTapeRelease}
         />
         <TopStar mode={mode} introTimeRef={introTimeRef} />
       </group>
@@ -118,6 +127,53 @@ export default function WinterTree({ active }: Props) {
   const [mode, setMode] = useState<TreeMode>(() => (skipIntro ? 'FORMED' : 'INTRO'))
   const introTimeRef = useRef(skipIntro ? TREE_CONFIG.intro.totalDuration + 3 : 0)
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(null)
+  const [playerAlbum, setPlayerAlbum] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get('player') === '1' ? '/albums/02.webp' : null
+  )
+  const [boomboxHover, setBoomboxHover] = useState(false)
+  const boomboxRef = useRef<HTMLDivElement>(null)
+
+  // 粒子收录机和树共用开场的进度（和树一起从光粒子里成形）
+  const getBoomboxProgress = useCallback(
+    () => smootherstep(4.4, 10.6, introTimeRef.current),
+    []
+  )
+
+  const inBoomboxZone = useCallback((clientX: number, clientY: number) => {
+    const el = boomboxRef.current
+    if (!el) return false
+    const r = el.getBoundingClientRect()
+    const pad = Math.max(18, r.height * 0.14)
+    return (
+      clientX >= r.left - pad &&
+      clientX <= r.right + pad &&
+      clientY >= r.top - pad &&
+      clientY <= r.bottom + pad
+    )
+  }, [])
+
+  const handleTapeDragMove = useCallback(
+    (clientX: number, clientY: number) => {
+      if (playerAlbum) return
+      setBoomboxHover(inBoomboxZone(clientX, clientY))
+    },
+    [playerAlbum, inBoomboxZone]
+  )
+
+  const handleTapeRelease = useCallback(
+    (clientX: number, clientY: number) => {
+      setBoomboxHover(false)
+      if (playerAlbum || mode === 'INTRO') return
+      if (inBoomboxZone(clientX, clientY)) setPlayerAlbum('/albums/02.webp')
+    },
+    [playerAlbum, mode, inBoomboxZone]
+  )
+
+  const handlePlayerBack = useCallback(() => {
+    setPlayerAlbum(null)
+    setSelectedCardIndex(null)
+    setBoomboxHover(false)
+  }, [])
 
   const handleSelectCard = useCallback((idx: number | null) => {
     setSelectedCardIndex((prev) => (idx === null || prev === idx ? null : idx))
@@ -154,7 +210,7 @@ export default function WinterTree({ active }: Props) {
 
   // 参考仓库的快捷键：R 重播、Space 散开/聚合、Esc 缩回照片
   useEffect(() => {
-    if (!active) return
+    if (!active || playerAlbum) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedCardIndex(null)
@@ -167,13 +223,13 @@ export default function WinterTree({ active }: Props) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [active, handleReplayIntro, handleToggleDisperse])
+  }, [active, playerAlbum, handleReplayIntro, handleToggleDisperse])
 
   return (
     <div className="tree-root">
       <Canvas
         onPointerMissed={() => setSelectedCardIndex(null)}
-        frameloop={active ? 'always' : 'never'}
+        frameloop={active && !playerAlbum ? 'always' : 'never'}
         dpr={QUALITY_PROFILES[quality].dpr}
         gl={{
           antialias: quality === 'high',
@@ -189,17 +245,31 @@ export default function WinterTree({ active }: Props) {
           selectedCardIndex={selectedCardIndex}
           onIntroComplete={handleIntroComplete}
           onSelectCard={handleSelectCard}
+          onTapeDragMove={handleTapeDragMove}
+          onTapeRelease={handleTapeRelease}
         />
       </Canvas>
 
-      <div className="tree-controls">
-        <button type="button" className="tree-btn" onClick={handleReplayIntro}>
-          重播星河
-        </button>
-        <button type="button" className="tree-btn" onClick={handleToggleDisperse}>
-          {mode === 'CHAOS' ? '聚合' : '消散'}
-        </button>
-      </div>
+      {!playerAlbum && (
+        <div ref={boomboxRef} className={`tree-boombox${boomboxHover ? ' is-hover' : ''}`}>
+          <ParticleBoombox getProgress={getBoomboxProgress} paused={!active} intensity={1.45} />
+        </div>
+      )}
+
+      {!playerAlbum && (
+        <div className="tree-controls">
+          <button type="button" className="tree-btn" onClick={handleReplayIntro}>
+            重播星河
+          </button>
+          <button type="button" className="tree-btn" onClick={handleToggleDisperse}>
+            {mode === 'CHAOS' ? '聚合' : '消散'}
+          </button>
+        </div>
+      )}
+
+      {playerAlbum && (
+        <PlayerOverlay albumCover={playerAlbum} title="爱你" onBack={handlePlayerBack} />
+      )}
     </div>
   )
 }

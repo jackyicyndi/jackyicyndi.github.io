@@ -211,6 +211,8 @@ interface PhotoOrnamentsProps {
   lazyVideos?: boolean;
   selectedCardIndex: number | null;
   onSelectCard: (idx: number | null) => void;
+  onTapeDragMove?: (clientX: number, clientY: number) => void;
+  onTapeRelease?: (clientX: number, clientY: number) => void;
 }
 
 interface SpotlightSlot {
@@ -228,8 +230,9 @@ const tmpTreePos = new THREE.Vector3();
 const tmpChaosPos = new THREE.Vector3();
 const tmpCamLocal = new THREE.Vector3();
 const tmpBasePos = new THREE.Vector3();
-const tmpToCam = new THREE.Vector3();
 const tmpEnlargedPos = new THREE.Vector3();
+const viewForward = new THREE.Vector3();
+const viewUp = new THREE.Vector3();
 
 export function PhotoOrnaments({
   mode,
@@ -238,6 +241,8 @@ export function PhotoOrnaments({
   lazyVideos = false,
   selectedCardIndex,
   onSelectCard,
+  onTapeDragMove,
+  onTapeRelease,
 }: PhotoOrnamentsProps) {
   const entries = useDynamicMediaTextures(mediaItems, lazyVideos);
   const groupRef = useRef<THREE.Group>(null);
@@ -546,21 +551,8 @@ export function PhotoOrnaments({
       const baseScaleVal = item.baseScale * videoBoost * unfurl * (1 + chaosBlend * 0.25) * focusScale;
 
       if (selBlend > 0.001) {
-        tmpToCam.subVectors(tmpCamLocal, tmpBasePos);
-        const distToCam = Math.max(0.001, tmpToCam.length());
-        tmpToCam.divideScalar(distToCam);
-
-        const camLen = Math.max(0.001, tmpCamLocal.length());
-        const proj =
-          (tmpBasePos.x * tmpCamLocal.x +
-            tmpBasePos.y * tmpCamLocal.y +
-            tmpBasePos.z * tmpCamLocal.z) /
-          camLen;
-        const pullDist = Math.max(0, Math.min(distToCam - 12, Math.max(4.5, 12.2 - proj)));
-        tmpEnlargedPos.copy(tmpBasePos).addScaledVector(tmpToCam, pullDist);
-        cardGroup.position.lerpVectors(tmpBasePos, tmpEnlargedPos, selBlend);
-
-        const enlargedDist = Math.max(8, distToCam - pullDist);
+        // 选中的盒子/照片悬在镜头正前方、正对镜头；树继续保持旋转
+        const enlargedDist = 12.2;
         const fovDeg = (state.camera as THREE.PerspectiveCamera).fov ?? TREE_CONFIG.camera.fov;
         const viewAspect = state.size.width / Math.max(1, state.size.height);
         const isPortrait = viewAspect < 1.0;
@@ -575,6 +567,12 @@ export function PhotoOrnaments({
         const maxHScale = (maxHFrac * visH) / Math.max(0.2, dims.borderH);
         const maxWScale = (maxWFrac * visW) / Math.max(0.2, dims.borderW);
         const enlargedScale = Math.min(areaScale, maxHScale, maxWScale);
+
+        viewForward.set(0, 0, -1).applyQuaternion(state.camera.quaternion);
+        viewUp.set(0, 1, 0).applyQuaternion(state.camera.quaternion);
+        tmpEnlargedPos.copy(tmpCamLocal).addScaledVector(viewForward, enlargedDist);
+        tmpEnlargedPos.addScaledVector(viewUp, visH * 0.03);
+        cardGroup.position.lerpVectors(tmpBasePos, tmpEnlargedPos, selBlend);
         cardGroup.scale.setScalar(MathUtils.lerp(baseScaleVal, enlargedScale * 0.62, selBlend));
       } else {
         cardGroup.position.copy(tmpBasePos);
@@ -688,6 +686,8 @@ export function PhotoOrnaments({
                 width={photoW}
                 height={photoH}
                 frontTexture={cardTex}
+                onTapeDragMove={onTapeDragMove}
+                onTapeRelease={onTapeRelease}
               />
             ) : (
               <>

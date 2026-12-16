@@ -14,9 +14,18 @@ interface OpenableCaseProps {
   width: number;
   height: number;
   frontTexture: THREE.Texture;
+  onTapeDragMove?: (clientX: number, clientY: number) => void;
+  onTapeRelease?: (clientX: number, clientY: number) => void;
 }
 
-export function OpenableCase({ open, width, height, frontTexture }: OpenableCaseProps) {
+export function OpenableCase({
+  open,
+  width,
+  height,
+  frontTexture,
+  onTapeDragMove,
+  onTapeRelease,
+}: OpenableCaseProps) {
   const { camera, gl } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const lidRef = useRef<THREE.Group>(null);
@@ -120,14 +129,16 @@ export function OpenableCase({ open, width, height, frontTexture }: OpenableCase
       // 不限制范围：小磁带可以拖到屏幕任意位置
       tape.position.x = p.x + grabX;
       tape.position.y = p.y + grabY;
+      onTapeDragMove?.(ev.clientX, ev.clientY);
     };
-    const up = () => {
+    const up = (ev: PointerEvent) => {
       draggingRef.current = false;
       interactionState.lockOrbit = false;
       document.body.style.cursor = 'auto';
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      if (ev.type === 'pointerup') onTapeRelease?.(ev.clientX, ev.clientY);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);

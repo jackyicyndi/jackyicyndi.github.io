@@ -201,8 +201,13 @@ export function CameraDirector({
 
     const ctrl = controlsRef.current;
     if (ctrl) {
-      // 拖盒子/拖磁带期间锁住相机
+      // 拖盒子/拖磁带期间锁住相机（含自动旋转）；松手后恢复
       ctrl.enabled = !interactionState.lockOrbit;
+      ctrl.autoRotate =
+        mode === 'FORMED' &&
+        !pauseAutoRotate &&
+        Math.abs(rotationSpeed) < 0.001 &&
+        !interactionState.lockOrbit;
       ctrl.autoRotateSpeed = smoothstep(0.0, 2.2, formedElapsedRef.current) * 0.24;
       if (Math.abs(rotationSpeed) > 0.0005) {
         ctrl.setAzimuthalAngle(ctrl.getAzimuthalAngle() + rotationSpeed);
