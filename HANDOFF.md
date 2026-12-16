@@ -154,3 +154,12 @@ npm run preview    # 预览构建产物
 - 按键交互：透明 HTML 热区覆盖在 Canvas 上（grid 五列），`pointerdown` 触发键帽下沉 0.018 + 变亮 180ms 的按下动画；hover 变亮；播放状态切换时中央键在 ▶/❚❚ 之间切换（`playing` prop）。
 - 布局：`.player-keys` 宽 min(620px, 78vw)，宽高比 1/0.17；`.player-stage` 最大宽度改 74vh；移除旧的 `.player-btn*` 样式。进度条仍是 HTML 金属滑块，橙色指针仍随进度在收录机刻度盘上移动。
 - 音频仍为 180s 占位；验证：点击粒子键暂停/播放、±15s、±60s 正常；移动端布局正常。
+
+## 2026-12-17（四）粒子加密 + 星点呼吸 + 满屏散开/聚拢 + 精简播放器页
+
+- **粒子加密**：`shape.ts` 的线段/圆弧采样间距统一 ×0.6；机身灰尘 250→640、喇叭网 120→280、高光 26→60；`keysShape.ts` 采样 ×0.58、按键灰尘 110→340、图标填充步长 0.0042→0.0028。粒子大小/透明系数收敛为共享常量（`BOOMBOX_ALPHA_SCALE=0.7`、`BOOMBOX_RADIUS_SCALE=0.68`、`BOOMBOX_GLOW_SCALE=3.4`），树页/播放器/转场共用。
+- **星点呼吸闪烁**：新增 `boomboxSparkle(seconds, phase, speed)`：整体 3% 慢呼吸（0.55rad/s）+ 每点 10% 慢闪（0.35–1.1rad/s）；修复之前用 rAF 毫秒当弧度导致的高频闪。按键也加 6% 慢闪（0.6rad/s）。
+- **满屏散开 → 满屏聚拢**：新增 `src/tree/TransitionParticles.tsx`（portal 到 body 的 fixed 全屏 canvas，z-index 60）。散开：收录机点阵从树页收录机的屏幕位置飞向全屏随机点（1.0s），专辑封面淡出；随后挂载 `PlayerOverlay`（`ready=false`，背景只淡入不缩放，保证目标位置可测），从全屏随机点聚拢到播放器收录机（1.4s），专辑封面淡入；`WinterTree` 用 `transitionPhase: idle | scatter | gather` 驱动，结束后显示播放器正式收录机与控件。转场期间树页收录机、按钮、3D 盒子隐藏；PlayerOverlay 内部的聚拢进度已移除（`FORMED=1`）。
+- **播放器页精简**：去掉 "NOW PLAYING / 爱你" 标题和 `.player-controls` 的半透明底板（背景/边框/内边距/阴影全去掉），只留进度条（含时间）和粒子按键；`.player-keys` 宽度 620→460，移动端 min(430px,76vw)；进度条容器宽 580。
+- 手机/桌面验证：按键点击、±15/±60、播完自动暂停、返回重置（`transition-back-test.mjs`）、全屏转场（`transition-test2.mjs`、`transition-cast.mjs`）正常；高帧率暗闪回归 303 帧 0 暗帧。
+- 音频仍为 180s 占位时长。

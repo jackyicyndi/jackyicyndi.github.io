@@ -19,6 +19,18 @@ export const BOOMBOX_BOUNDS = { minX: -0.56, maxX: 0.56, minY: -0.36, maxY: 0.52
 // 播放时专辑封面画在中间磁带仓的位置（正方形）
 export const BOOMBOX_ALBUM = { cx: 0, cy: -0.0525, half: 0.1 }
 
+// 粒子画法参数（树页、播放器页、转场共用，保证交接时画面一致）
+export const BOOMBOX_ALPHA_SCALE = 0.7
+export const BOOMBOX_RADIUS_SCALE = 0.68
+export const BOOMBOX_GLOW_SCALE = 3.4
+
+// 像星星一样缓慢呼吸：整体 3% 微亮 + 每个光点 10% 慢速闪烁
+export function boomboxSparkle(seconds: number, phase: number, speed: number) {
+  const breath = 0.97 + 0.03 * Math.sin(seconds * 0.55)
+  const twinkle = 0.9 + 0.1 * Math.sin(seconds * speed + phase)
+  return breath * twinkle
+}
+
 const SILVER: [number, number, number] = [0.83, 0.9, 1]
 const WHITE: [number, number, number] = [1, 1, 1]
 const DIM: [number, number, number] = [0.4, 0.55, 0.85]
@@ -59,7 +71,7 @@ export function buildBoomboxPoints(): BoomboxPoint[] {
     spacing = 0.013
   ) => {
     const len = Math.hypot(x1 - x0, y1 - y0)
-    const n = Math.max(2, Math.round(len / spacing))
+    const n = Math.max(2, Math.round(len / (spacing * 0.6)))
     for (let i = 0; i <= n; i++) {
       const t = i / n
       push(jitter(x0 + (x1 - x0) * t), jitter(y0 + (y1 - y0) * t), color, alpha, size)
@@ -77,7 +89,7 @@ export function buildBoomboxPoints(): BoomboxPoint[] {
     spacing = 0.013
   ) => {
     const len = Math.abs(a1 - a0) * r
-    const n = Math.max(2, Math.round(len / spacing))
+    const n = Math.max(2, Math.round(len / (spacing * 0.6)))
     for (let i = 0; i <= n; i++) {
       const a = a0 + ((a1 - a0) * i) / n
       push(
@@ -153,7 +165,7 @@ export function buildBoomboxPoints(): BoomboxPoint[] {
   // 机身
   rrect(-0.47, -0.3, 0.47, 0.24, 0.035, SILVER, 0.85, 0.008, 0.014)
   rrect(-0.455, -0.285, 0.455, 0.225, 0.03, DIM, 0.28, 0.0045, 0.022)
-  dust(-0.43, -0.285, 0.43, 0.225, 250, SILVER, 0.14, 0.0025, 0.005)
+  dust(-0.43, -0.285, 0.43, 0.225, 640, SILVER, 0.14, 0.0025, 0.005)
   line(-0.44, 0.1, 0.44, 0.1, DIM, 0.22, 0.0038, 0.022)
   line(-0.44, -0.19, 0.44, -0.19, DIM, 0.22, 0.0038, 0.022)
 
@@ -171,10 +183,10 @@ export function buildBoomboxPoints(): BoomboxPoint[] {
   // 顶部旋钮
   for (const cx of [-0.405, -0.345]) {
     circle(cx, 0.165, 0.028, SILVER, 0.75, 0.0055, 0.011)
-    disc(cx, 0.165, 0.022, DARK, 0.35, 0.004, 10)
+    disc(cx, 0.165, 0.022, DARK, 0.35, 0.004, 22)
   }
   circle(0.365, 0.165, 0.032, SILVER, 0.75, 0.0055, 0.011)
-  disc(0.365, 0.165, 0.026, DARK, 0.35, 0.004, 12)
+  disc(0.365, 0.165, 0.026, DARK, 0.35, 0.004, 26)
 
   // 横向刻度盘
   rrect(-0.22, 0.1, 0.22, 0.19, 0.012, SILVER, 0.55, 0.0045, 0.02)
@@ -187,17 +199,17 @@ export function buildBoomboxPoints(): BoomboxPoint[] {
   for (let i = 0; i < 5; i++) {
     const cx = -0.18 + i * 0.09
     rrect(cx - 0.032, 0.203, cx + 0.032, 0.229, 0.006, SILVER, 0.65, 0.0042, 0.012)
-    if (i === 2) disc(cx, 0.216, 0.02, RED, 0.3, 0.003, 4)
+    if (i === 2) disc(cx, 0.216, 0.02, RED, 0.3, 0.003, 8)
   }
 
   // 左右两个大喇叭
   for (const cx of [-0.29, 0.29]) {
     circle(cx, -0.075, 0.165, SILVER, 0.85, 0.008, 0.015)
     circle(cx, -0.075, 0.142, DIM, 0.4, 0.004, 0.02)
-    disc(cx, -0.075, 0.126, DARK, 0.45, 0.0038, 120)
-    disc(cx, -0.075, 0.12, SILVER, 0.22, 0.0025, 26)
+    disc(cx, -0.075, 0.126, DARK, 0.45, 0.0038, 280)
+    disc(cx, -0.075, 0.12, SILVER, 0.22, 0.0025, 60)
     circle(cx, -0.075, 0.03, SILVER, 0.8, 0.006, 0.012)
-    disc(cx, -0.075, 0.022, WHITE, 0.55, 0.004, 6)
+    disc(cx, -0.075, 0.022, WHITE, 0.55, 0.004, 12)
   }
 
   // 中间磁带仓
@@ -239,7 +251,7 @@ export function buildBoomboxPoints(): BoomboxPoint[] {
       arc: (rand() - 0.5) * 0.3,
       phase: rand() * Math.PI * 2,
       delay: rand() * 0.55,
-      twinkle: 1.2 + rand() * 2.2,
+      twinkle: 0.35 + rand() * 0.75,
     }
   })
 }

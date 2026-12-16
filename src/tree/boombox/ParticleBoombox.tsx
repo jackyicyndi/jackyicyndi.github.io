@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { BOOMBOX_ALBUM, BOOMBOX_BOUNDS, buildBoomboxPoints } from './shape'
+import {
+  BOOMBOX_ALBUM,
+  BOOMBOX_ALPHA_SCALE,
+  BOOMBOX_BOUNDS,
+  BOOMBOX_GLOW_SCALE,
+  BOOMBOX_RADIUS_SCALE,
+  boomboxSparkle,
+  buildBoomboxPoints,
+} from './shape'
 
 type Props = {
   className?: string
@@ -148,8 +156,8 @@ export default function ParticleBoombox({
         const cy = H / 2
         const mapX = (x: number) => cx + (x - centerX) * scale
         const mapY = (y: number) => cy - (y - centerY) * scale
-        // 整体缓慢呼吸，不再逐点闪烁（随机高频闪烁会晃眼）
-        const breath = 0.98 + 0.02 * Math.sin(time * 0.7)
+        const tsec = time / 1000
+        const breath = 0.97 + 0.03 * Math.sin(tsec * 0.55)
 
         ctx.globalCompositeOperation = 'lighter'
         for (const pt of points) {
@@ -165,23 +173,26 @@ export default function ParticleBoombox({
           const X = mapX(tx)
           const Y = mapY(ty)
           const visibility = 0.5 + 0.5 * lp
-          const alpha = pt.alpha * visibility * breath * (hl ? 1.25 : 1) * 0.86 * intensityRef.current
-          const radius = pt.size * scale * (hl ? 1.12 : 1) * 0.8
+          const twinkle = boomboxSparkle(tsec, pt.phase, pt.twinkle)
+          const alpha =
+            pt.alpha * visibility * twinkle * (hl ? 1.25 : 1) * BOOMBOX_ALPHA_SCALE * intensityRef.current
+          const radius = pt.size * scale * (hl ? 1.12 : 1) * BOOMBOX_RADIUS_SCALE
           const sp = spriteFor(pt.color)
-          const s = Math.max(2, radius * 3.5)
+          const s = Math.max(2, radius * BOOMBOX_GLOW_SCALE)
           ctx.globalAlpha = Math.min(1, alpha)
           ctx.drawImage(sp, X - s, Y - s, s * 2, s * 2)
         }
         ctx.globalAlpha = 1
 
         // 刻度盘上的橙色指针：随播放进度左右移动
-        const needleAlpha = smoothstep(0.75, 1, p) * 0.86 * breath * (hl ? 1.25 : 1) * intensityRef.current
+        const needleAlpha =
+          smoothstep(0.75, 1, p) * BOOMBOX_ALPHA_SCALE * breath * (hl ? 1.25 : 1) * intensityRef.current
         if (needleAlpha > 0.01) {
           const v = Math.max(0, Math.min(1, valueRef.current))
           const nx = -0.2 + 0.4 * v
           const needleSprite = spriteFor(NEEDLE_COLOR)
           const needleRadius = 0.0065 * scale
-          const ns = Math.max(2, needleRadius * 3.5)
+          const ns = Math.max(2, needleRadius * BOOMBOX_GLOW_SCALE)
           ctx.globalAlpha = Math.min(1, needleAlpha)
           for (let i = 0; i <= 9; i++) {
             const ty = 0.1 + (0.092 * i) / 9

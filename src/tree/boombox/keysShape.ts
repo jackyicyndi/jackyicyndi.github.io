@@ -62,7 +62,7 @@ export function buildKeys(): BuiltKey[] {
     spacing = 0.006
   ) => {
     const len = Math.hypot(x1 - x0, y1 - y0)
-    const n = Math.max(2, Math.round(len / spacing))
+    const n = Math.max(2, Math.round(len / (spacing * 0.58)))
     for (let i = 0; i <= n; i++) {
       const t = i / n
       push(arr, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, color, alpha, size)
@@ -82,7 +82,7 @@ export function buildKeys(): BuiltKey[] {
     spacing = 0.0065
   ) => {
     const len = Math.abs(a1 - a0) * r
-    const n = Math.max(2, Math.round(len / spacing))
+    const n = Math.max(2, Math.round(len / (spacing * 0.58)))
     for (let i = 0; i <= n; i++) {
       const a = a0 + ((a1 - a0) * i) / n
       push(arr, cx + Math.cos(a) * r, cy + Math.sin(a) * r, color, alpha, size)
@@ -146,7 +146,7 @@ export function buildKeys(): BuiltKey[] {
     color: [number, number, number],
     alpha: number,
     size: number,
-    step = 0.0042
+    step = 0.0028
   ) => {
     const minX = Math.min(ax, bx, cx)
     const maxX = Math.max(ax, bx, cx)
@@ -215,7 +215,7 @@ export function buildKeys(): BuiltKey[] {
     line(body, cx - 0.068, -0.062, cx + 0.068, -0.062, SILVER, 0.55, 0.0035, 0.009)
     line(body, cx - 0.066, -0.067, cx + 0.066, -0.067, DIM, 0.28, 0.0028, 0.011)
     line(body, cx - 0.048, 0.055, cx + 0.048, 0.055, WHITE, 0.68, 0.003, 0.009)
-    dust(body, cx - 0.065, -0.05, cx + 0.065, 0.055, 110, SILVER, 0.19, 0.002, 0.004)
+    dust(body, cx - 0.065, -0.05, cx + 0.065, 0.055, 340, SILVER, 0.17, 0.0018, 0.0036)
     // 左上角高光
     dust(body, cx - 0.058, 0.036, cx - 0.02, 0.05, 7, WHITE, 0.4, 0.002, 0.003)
 

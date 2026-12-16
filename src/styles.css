@@ -391,11 +391,9 @@ a {
 @keyframes player-in {
   from {
     opacity: 0;
-    transform: scale(1.03);
   }
   to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
@@ -427,42 +425,15 @@ a {
   color: #fff;
 }
 
-.player-head {
-  text-align: center;
-  animation: player-ui-in 0.5s ease-out 0.5s both;
-}
-
-@keyframes player-ui-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.player-kicker {
-  font-size: 10px;
-  letter-spacing: 0.42em;
-  text-indent: 0.42em;
-  color: rgba(190, 210, 255, 0.5);
-}
-
-.player-title {
-  margin-top: 4px;
-  font-size: clamp(20px, 2.4vw, 30px);
-  letter-spacing: 0.32em;
-  text-indent: 0.32em;
-  font-weight: 300;
-  text-shadow: 0 0 26px rgba(140, 180, 255, 0.45);
-}
-
 .player-stage {
   width: min(820px, 86vw, 74vh);
   aspect-ratio: 1.12 / 0.88;
   flex: 0 0 auto;
+  visibility: hidden;
+}
+
+.player-overlay.is-ready .player-stage {
+  visibility: visible;
 }
 
 .player-boombox-canvas {
@@ -472,19 +443,26 @@ a {
 }
 
 .player-controls {
-  width: min(760px, 88vw);
+  width: min(580px, 84vw);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: stretch;
+  gap: 12px;
   flex: 0 0 auto;
-  padding: 14px 22px 16px;
-  border-radius: 18px;
-  border: 1px solid rgba(190, 210, 255, 0.14);
-  background: linear-gradient(180deg, rgba(32, 43, 64, 0.9) 0%, rgba(12, 18, 32, 0.92) 100%);
-  box-shadow:
-    0 12px 34px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  animation: player-ui-in 0.5s ease-out 0.85s both;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.5s ease 0.15s,
+    transform 0.5s ease 0.15s;
+}
+
+.player-overlay.is-ready .player-controls {
+  opacity: 1;
+  transform: none;
 }
 
 .player-progress-wrap {
@@ -544,7 +522,7 @@ a {
 /* 5 个光粒子实体按键（透明 HTML 热区在上面） */
 .player-keys {
   position: relative;
-  width: min(620px, 78vw);
+  width: min(460px, 70vw);
   aspect-ratio: 1 / 0.17;
   margin: 0 auto;
   flex: 0 0 auto;
@@ -595,11 +573,11 @@ a {
   }
 
   .player-controls {
-    padding: 10px 12px 12px;
+    padding: 0;
     gap: 8px;
   }
 
   .player-keys {
-    width: min(560px, 82vw);
+    width: min(430px, 76vw);
   }
 }

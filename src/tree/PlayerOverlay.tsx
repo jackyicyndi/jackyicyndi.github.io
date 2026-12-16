@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ParticleBoombox from './boombox/ParticleBoombox'
 import ParticleKeys from './boombox/ParticleKeys'
 
 // 音频还没接入，先用占位时长让画面里的进度、±15s/±60s、播完自动暂停先能看
 const PLACEHOLDER_DURATION = 180
+const FORMED = () => 1
 
 function formatTime(seconds: number) {
   const s = Math.max(0, Math.floor(seconds))
@@ -12,25 +13,17 @@ function formatTime(seconds: number) {
 
 interface PlayerOverlayProps {
   albumCover: string
-  title: string
   onBack: () => void
+  ready?: boolean
 }
 
-export default function PlayerOverlay({ albumCover, title, onBack }: PlayerOverlayProps) {
+export default function PlayerOverlay({ albumCover, onBack, ready = true }: PlayerOverlayProps) {
   const [playing, setPlaying] = useState(true)
   const [time, setTime] = useState(0)
   const timeRef = useRef(0)
   const rafRef = useRef(0)
   const lastRef = useRef(0)
   const rootRef = useRef<HTMLDivElement>(null)
-  const mountRef = useRef(performance.now())
-
-  // 进入播放器后，光粒子从散开状态再聚拢成收录机
-  const getGatherProgress = useCallback(() => {
-    const t = (performance.now() - mountRef.current) / 1000
-    const x = Math.min(1, Math.max(0, t / 1.15))
-    return x * x * (3 - 2 * x)
-  }, [])
 
   useEffect(() => {
     if (!playing) return
@@ -92,20 +85,15 @@ export default function PlayerOverlay({ albumCover, title, onBack }: PlayerOverl
   const pct = (time / PLACEHOLDER_DURATION) * 100
 
   return (
-    <div className="player-overlay" ref={rootRef}>
+    <div className={`player-overlay${ready ? ' is-ready' : ''}`} ref={rootRef}>
       <button type="button" className="player-back" onClick={onBack}>
         ← 返回
       </button>
 
-      <div className="player-head">
-        <div className="player-kicker">NOW PLAYING</div>
-        <div className="player-title">{title}</div>
-      </div>
-
       <div className="player-stage">
         <ParticleBoombox
           className="player-boombox-canvas"
-          getProgress={getGatherProgress}
+          getProgress={FORMED}
           albumCover={albumCover}
           value={time / PLACEHOLDER_DURATION}
         />

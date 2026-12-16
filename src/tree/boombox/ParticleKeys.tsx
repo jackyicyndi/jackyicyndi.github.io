@@ -78,6 +78,7 @@ export default function ParticleKeys({ playing, onKey }: Props) {
     const draw = (now: number) => {
       if (disposed) return
       ctx.clearRect(0, 0, W, H)
+      const tsec = now / 1000
       const pad = Math.min(W, H) * 0.02
       const scale = Math.min((W - pad * 2) / bw, (H - pad * 2) / bh)
       const cx = W / 2
@@ -98,10 +99,12 @@ export default function ParticleKeys({ playing, onKey }: Props) {
           for (const p of points) {
             const X = mapX(p.x)
             const Y = mapY(p.y + shiftY)
-            const radius = p.size * scale
-            const s = Math.max(2, radius * 3.3)
+            const radius = p.size * scale * 0.82
+            const s = Math.max(2, radius * 3.1)
             const sp = spriteFor(p.color)
-            ctx.globalAlpha = Math.min(1, p.alpha * boost)
+            const phase = p.x * 37.1 + p.y * 61.7
+            const twinkle = 0.94 + 0.06 * Math.sin(tsec * 0.6 + phase)
+            ctx.globalAlpha = Math.min(1, p.alpha * boost * twinkle * 0.92)
             ctx.drawImage(sp, X - s, Y - s, s * 2, s * 2)
           }
         }

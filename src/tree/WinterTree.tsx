@@ -22,6 +22,7 @@ import { CameraDirector } from './components/CameraDirector'
 import { defaultMediaItems } from './media'
 import ParticleBoombox from './boombox/ParticleBoombox'
 import PlayerOverlay from './PlayerOverlay'
+import TransitionParticles, { type StageRect } from './TransitionParticles'
 
 type Props = {
   active: boolean
@@ -137,19 +138,15 @@ export default function WinterTree({ active }: Props) {
   )
   const [boomboxHover, setBoomboxHover] = useState(false)
   const boomboxRef = useRef<HTMLDivElement>(null)
-  const [transitionPhase, setTransitionPhase] = useState<'idle' | 'scatter'>('idle')
-  const [scatterAlbum, setScatterAlbum] = useState<string | null>(null)
+  const [transitionPhase, setTransitionPhase] = useState<'idle' | 'scatter' | 'gather'>('idle')
+  const [transitionAlbum, setTransitionAlbum] = useState<string | null>(null)
+  const [transitionSource, setTransitionSource] = useState<StageRect | null>(null)
   const [hideSelected, setHideSelected] = useState(false)
-  const scatterProgressRef = useRef(1)
 
-  // 粒子收录机和树共用开场的进度（和树一起从光粒子里成形）；
-  // 放入磁带转场时改由散开动画的进度驱动
+  // 粒子收录机和树共用开场的进度（和树一起从光粒子里成形）
   const getBoomboxProgress = useCallback(
-    () =>
-      transitionPhase === 'scatter'
-        ? scatterProgressRef.current
-        : smootherstep(4.4, 10.6, introTimeRef.current),
-    [transitionPhase]
+    () => smootherstep(4.4, 10.6, introTimeRef.current),
+    []
   )
 
   const inBoomboxZone = useCallback((clientX: number, clientY: number) => {
@@ -178,44 +175,38 @@ export default function WinterTree({ active }: Props) {
       setBoomboxHover(false)
       if (playerAlbum || transitionPhase !== 'idle' || mode === 'INTRO') return
       if (!inBoomboxZone(clientX, clientY)) return
-      // 松手在收录机上：收录机和专辑先散开成粒子，再切到播放器界面聚拢
-      scatterProgressRef.current = 1
-      setScatterAlbum(ALBUM_02_COVER)
+      const el = boomboxRef.current
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      // 松手在收录机上：进入全屏散开 → 播放器界面满屏聚拢的转场
+      setTransitionSource({ x: r.x, y: r.y, width: r.width, height: r.height })
+      setTransitionAlbum(ALBUM_02_COVER)
       setHideSelected(true)
       setTransitionPhase('scatter')
     },
     [playerAlbum, transitionPhase, mode, inBoomboxZone]
   )
 
-  // 散开动画（0.65s）结束后进入播放器界面；返回时重置盒子、播放器
-  useEffect(() => {
-    if (transitionPhase !== 'scatter') return
-    let raf = 0
-    const start = performance.now()
-    const duration = 800
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration)
-      scatterProgressRef.current = 1 - t
-      if (t < 1) {
-        raf = requestAnimationFrame(tick)
-        return
-      }
-      setPlayerAlbum(scatterAlbum)
+  const handleTransitionPhaseDone = useCallback((phase: 'scatter' | 'gather') => {
+    if (phase === 'scatter') {
+      setPlayerAlbum(ALBUM_02_COVER)
       setSelectedCardIndex(null)
       setHideSelected(false)
+      setTransitionPhase('gather')
+    } else {
       setTransitionPhase('idle')
-      setScatterAlbum(null)
+      setTransitionAlbum(null)
+      setTransitionSource(null)
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [transitionPhase, scatterAlbum])
+  }, [])
 
   const handlePlayerBack = useCallback(() => {
     setPlayerAlbum(null)
     setSelectedCardIndex(null)
     setBoomboxHover(false)
     setTransitionPhase('idle')
-    setScatterAlbum(null)
+    setTransitionAlbum(null)
+    setTransitionSource(null)
     setHideSelected(false)
   }, [])
 
@@ -295,19 +286,18 @@ export default function WinterTree({ active }: Props) {
         />
       </Canvas>
 
-      {!playerAlbum && (
+      {!playerAlbum && transitionPhase === 'idle' && (
         <div ref={boomboxRef} className={`tree-boombox${boomboxHover ? ' is-hover' : ''}`}>
           <ParticleBoombox
             getProgress={getBoomboxProgress}
             paused={!active}
             intensity={1.45}
-            albumCover={scatterAlbum}
             value={0}
           />
         </div>
       )}
 
-      {!playerAlbum && (
+      {!playerAlbum && transitionPhase === 'idle' && (
         <div className="tree-controls">
           <button type="button" className="tree-btn" onClick={handleReplayIntro}>
             重播星河
@@ -319,7 +309,20 @@ export default function WinterTree({ active }: Props) {
       )}
 
       {playerAlbum && (
-        <PlayerOverlay albumCover={playerAlbum} title="爱你" onBack={handlePlayerBack} />
+        <PlayerOverlay
+          albumCover={playerAlbum}
+          ready={transitionPhase === 'idle'}
+          onBack={handlePlayerBack}
+        />
+      )}
+
+      {transitionPhase !== 'idle' && transitionAlbum && transitionSource && (
+        <TransitionParticles
+          phase={transitionPhase}
+          sourceRect={transitionSource}
+          albumCover={transitionAlbum}
+          onPhaseDone={handleTransitionPhaseDone}
+        />
       )}
     </div>
   )
