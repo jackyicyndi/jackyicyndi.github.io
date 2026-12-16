@@ -8,7 +8,10 @@ type Props = {
   highlight?: boolean
   paused?: boolean
   intensity?: number
+  value?: number
 }
+
+const NEEDLE_COLOR: [number, number, number] = [1, 0.62, 0.32]
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 const smoothstep = (a: number, b: number, x: number) => {
@@ -42,6 +45,7 @@ export default function ParticleBoombox({
   highlight,
   paused,
   intensity,
+  value,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const points = useMemo(() => buildBoomboxPoints(), [])
@@ -53,6 +57,8 @@ export default function ParticleBoombox({
   pausedRef.current = !!paused
   const intensityRef = useRef(intensity ?? 1)
   intensityRef.current = intensity ?? 1
+  const valueRef = useRef(value ?? 0)
+  valueRef.current = value ?? 0
   const coverRef = useRef<HTMLImageElement | null>(null)
 
   useEffect(() => {
@@ -142,6 +148,8 @@ export default function ParticleBoombox({
         const cy = H / 2
         const mapX = (x: number) => cx + (x - centerX) * scale
         const mapY = (y: number) => cy - (y - centerY) * scale
+        // 整体缓慢呼吸，不再逐点闪烁（随机高频闪烁会晃眼）
+        const breath = 0.98 + 0.02 * Math.sin(time * 0.7)
 
         ctx.globalCompositeOperation = 'lighter'
         for (const pt of points) {
@@ -156,8 +164,8 @@ export default function ParticleBoombox({
           const ty = pt.sy + dy * lp + dx * invLen * perp
           const X = mapX(tx)
           const Y = mapY(ty)
-          const tw = 0.72 + 0.28 * Math.sin(time * pt.twinkle + pt.phase)
-          const alpha = pt.alpha * lp * tw * (hl ? 1.25 : 1) * 0.86 * intensityRef.current
+          const visibility = 0.5 + 0.5 * lp
+          const alpha = pt.alpha * visibility * breath * (hl ? 1.25 : 1) * 0.86 * intensityRef.current
           const radius = pt.size * scale * (hl ? 1.12 : 1) * 0.8
           const sp = spriteFor(pt.color)
           const s = Math.max(2, radius * 3.5)
@@ -166,9 +174,28 @@ export default function ParticleBoombox({
         }
         ctx.globalAlpha = 1
 
-        // 播放时专辑封面显示在中间磁带仓
+        // 刻度盘上的橙色指针：随播放进度左右移动
+        const needleAlpha = smoothstep(0.75, 1, p) * 0.86 * breath * (hl ? 1.25 : 1) * intensityRef.current
+        if (needleAlpha > 0.01) {
+          const v = Math.max(0, Math.min(1, valueRef.current))
+          const nx = -0.2 + 0.4 * v
+          const needleSprite = spriteFor(NEEDLE_COLOR)
+          const needleRadius = 0.0065 * scale
+          const ns = Math.max(2, needleRadius * 3.5)
+          ctx.globalAlpha = Math.min(1, needleAlpha)
+          for (let i = 0; i <= 9; i++) {
+            const ty = 0.1 + (0.092 * i) / 9
+            const X = mapX(nx)
+            const Y = mapY(ty)
+            ctx.drawImage(needleSprite, X - ns, Y - ns, ns * 2, ns * 2)
+          }
+        }
+        ctx.globalAlpha = 1
+
+        // 播放时专辑封面显示在中间磁带仓；聚拢/散开时跟着粒子一起浮现/消散
+        const coverAlpha = smoothstep(0.15, 0.85, p)
         const img = coverRef.current
-        if (img && img.complete && img.naturalWidth > 0) {
+        if (coverAlpha > 0.01 && img && img.complete && img.naturalWidth > 0) {
           const half = BOOMBOX_ALBUM.half
           const x0 = mapX(BOOMBOX_ALBUM.cx - half)
           const y0 = mapY(BOOMBOX_ALBUM.cy + half)
@@ -177,11 +204,11 @@ export default function ParticleBoombox({
           ctx.save()
           roundRectPath(ctx, x0, y0, size, size, size * 0.035)
           ctx.clip()
-          ctx.globalAlpha = 0.97
+          ctx.globalAlpha = 0.97 * coverAlpha
           ctx.drawImage(img, x0, y0, size, size)
           ctx.restore()
           ctx.globalCompositeOperation = 'lighter'
-          ctx.strokeStyle = 'rgba(140, 180, 255, 0.55)'
+          ctx.strokeStyle = `rgba(140, 180, 255, ${0.55 * coverAlpha})`
           ctx.lineWidth = Math.max(1, scale * 0.0045)
           roundRectPath(ctx, x0, y0, size, size, size * 0.035)
           ctx.stroke()

@@ -134,3 +134,16 @@ npm run preview    # 预览构建产物
 - **音频未接**：进度/±15s/±60s 目前用 180s 占位时长模拟（`PLACEHOLDER_DURATION`），接上《爱你》的音频文件后替换成真实播放。
 - 调试：`?skipIntro=1&openCard=1` 打开 02 盒；`?player=1` 直接看播放器界面。
 - 回归：新增粒子收录机 Canvas 后再测高帧率抓帧（467 帧）没有暗闪，`scripts/flicker-check.mjs` + Python 分析。
+
+## 2026-12-17（二）粒子收敛、左侧摆放、拟物按钮、指针联动、散开→聚拢转场
+
+- 树页粒子收录机改到**画面左侧**（`.tree-boombox`：left + top 52%，宽度 clamp(190px, 21vw, 310px)），不再挡树；手机端挪到左下角。
+- **去掉逐点闪烁**：`ParticleBoombox` 原来每个点随机高频 alpha 闪烁（0.72±0.28）很晃眼，改成整体慢呼吸（0.98±0.02、0.7rad/s）。高帧率回归：587 帧，0 暗帧。
+- 播放器按钮改成**拟物化收音机按键**：银色金属键帽（渐变、倒角、下沉阴影、按下去的位移）、中间是黑色播放/暂停键；进度条改成金属滑块 + 琥珀色填充；时间文字改琥珀色。
+- 粒子收录机的**橙色指针改为动态绘制**（`value` prop 0..1），随播放进度在刻度盘上左右移动；`shape.ts` 里原来静态的橙针已删除。播放器界面把 `time / duration` 传进去。
+- **散开→聚拢转场**：
+  - 松手放进收录机：3D 盒子立即隐藏（`PhotoOrnaments` 新增 `hideSelected`），树底收录机里显示专辑封面（`albumCover={scatterAlbum}`）；0.8s 内收录机/专辑 progress 1→0，粒子散开
+  - 散开结束切到 `PlayerOverlay`（背景 0.45s 淡入），粒子从散开位置 0→1 聚拢（1.15s，`getGatherProgress`），专辑封面随进度浮现；控件延迟 0.85s 淡入
+  - 返回依旧重置盒子（selectedCardIndex=null）与播放器
+- 音频仍为 180s 占位时长模拟（`PLACEHOLDER_DURATION`），接音频后替换。
+- 新增测试脚本：`transition-test.mjs`、`transition-cast.mjs`、`player-controls-test.mjs`、`gather-test.mjs`（验证指针移动、播完自动暂停）。

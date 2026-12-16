@@ -27,6 +27,8 @@ type Props = {
   active: boolean
 }
 
+const ALBUM_02_COVER = '/albums/02.webp'
+
 interface SceneProps {
   mode: TreeMode
   quality: ResolvedQuality
@@ -36,6 +38,7 @@ interface SceneProps {
   onSelectCard: (idx: number | null) => void
   onTapeDragMove?: (clientX: number, clientY: number) => void
   onTapeRelease?: (clientX: number, clientY: number) => void
+  hideSelected?: boolean
 }
 
 // 场景完全按参考仓库 Warm Winter Christmas Tree 的 App 场景搭建：
@@ -49,6 +52,7 @@ function ChristmasExperience({
   onSelectCard,
   onTapeDragMove,
   onTapeRelease,
+  hideSelected,
 }: SceneProps) {
   return (
     <>
@@ -103,6 +107,7 @@ function ChristmasExperience({
           onSelectCard={onSelectCard}
           onTapeDragMove={onTapeDragMove}
           onTapeRelease={onTapeRelease}
+          hideSelected={hideSelected}
         />
         <TopStar mode={mode} introTimeRef={introTimeRef} />
       </group>
@@ -128,15 +133,23 @@ export default function WinterTree({ active }: Props) {
   const introTimeRef = useRef(skipIntro ? TREE_CONFIG.intro.totalDuration + 3 : 0)
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(null)
   const [playerAlbum, setPlayerAlbum] = useState<string | null>(() =>
-    new URLSearchParams(window.location.search).get('player') === '1' ? '/albums/02.webp' : null
+    new URLSearchParams(window.location.search).get('player') === '1' ? ALBUM_02_COVER : null
   )
   const [boomboxHover, setBoomboxHover] = useState(false)
   const boomboxRef = useRef<HTMLDivElement>(null)
+  const [transitionPhase, setTransitionPhase] = useState<'idle' | 'scatter'>('idle')
+  const [scatterAlbum, setScatterAlbum] = useState<string | null>(null)
+  const [hideSelected, setHideSelected] = useState(false)
+  const scatterProgressRef = useRef(1)
 
-  // 粒子收录机和树共用开场的进度（和树一起从光粒子里成形）
+  // 粒子收录机和树共用开场的进度（和树一起从光粒子里成形）；
+  // 放入磁带转场时改由散开动画的进度驱动
   const getBoomboxProgress = useCallback(
-    () => smootherstep(4.4, 10.6, introTimeRef.current),
-    []
+    () =>
+      transitionPhase === 'scatter'
+        ? scatterProgressRef.current
+        : smootherstep(4.4, 10.6, introTimeRef.current),
+    [transitionPhase]
   )
 
   const inBoomboxZone = useCallback((clientX: number, clientY: number) => {
@@ -154,25 +167,56 @@ export default function WinterTree({ active }: Props) {
 
   const handleTapeDragMove = useCallback(
     (clientX: number, clientY: number) => {
-      if (playerAlbum) return
+      if (playerAlbum || transitionPhase !== 'idle') return
       setBoomboxHover(inBoomboxZone(clientX, clientY))
     },
-    [playerAlbum, inBoomboxZone]
+    [playerAlbum, transitionPhase, inBoomboxZone]
   )
 
   const handleTapeRelease = useCallback(
     (clientX: number, clientY: number) => {
       setBoomboxHover(false)
-      if (playerAlbum || mode === 'INTRO') return
-      if (inBoomboxZone(clientX, clientY)) setPlayerAlbum('/albums/02.webp')
+      if (playerAlbum || transitionPhase !== 'idle' || mode === 'INTRO') return
+      if (!inBoomboxZone(clientX, clientY)) return
+      // 松手在收录机上：收录机和专辑先散开成粒子，再切到播放器界面聚拢
+      scatterProgressRef.current = 1
+      setScatterAlbum(ALBUM_02_COVER)
+      setHideSelected(true)
+      setTransitionPhase('scatter')
     },
-    [playerAlbum, mode, inBoomboxZone]
+    [playerAlbum, transitionPhase, mode, inBoomboxZone]
   )
+
+  // 散开动画（0.65s）结束后进入播放器界面；返回时重置盒子、播放器
+  useEffect(() => {
+    if (transitionPhase !== 'scatter') return
+    let raf = 0
+    const start = performance.now()
+    const duration = 800
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration)
+      scatterProgressRef.current = 1 - t
+      if (t < 1) {
+        raf = requestAnimationFrame(tick)
+        return
+      }
+      setPlayerAlbum(scatterAlbum)
+      setSelectedCardIndex(null)
+      setHideSelected(false)
+      setTransitionPhase('idle')
+      setScatterAlbum(null)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [transitionPhase, scatterAlbum])
 
   const handlePlayerBack = useCallback(() => {
     setPlayerAlbum(null)
     setSelectedCardIndex(null)
     setBoomboxHover(false)
+    setTransitionPhase('idle')
+    setScatterAlbum(null)
+    setHideSelected(false)
   }, [])
 
   const handleSelectCard = useCallback((idx: number | null) => {
@@ -210,7 +254,7 @@ export default function WinterTree({ active }: Props) {
 
   // 参考仓库的快捷键：R 重播、Space 散开/聚合、Esc 缩回照片
   useEffect(() => {
-    if (!active || playerAlbum) return
+    if (!active || playerAlbum || transitionPhase !== 'idle') return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedCardIndex(null)
@@ -223,7 +267,7 @@ export default function WinterTree({ active }: Props) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [active, playerAlbum, handleReplayIntro, handleToggleDisperse])
+  }, [active, playerAlbum, transitionPhase, handleReplayIntro, handleToggleDisperse])
 
   return (
     <div className="tree-root">
@@ -247,12 +291,19 @@ export default function WinterTree({ active }: Props) {
           onSelectCard={handleSelectCard}
           onTapeDragMove={handleTapeDragMove}
           onTapeRelease={handleTapeRelease}
+          hideSelected={hideSelected}
         />
       </Canvas>
 
       {!playerAlbum && (
         <div ref={boomboxRef} className={`tree-boombox${boomboxHover ? ' is-hover' : ''}`}>
-          <ParticleBoombox getProgress={getBoomboxProgress} paused={!active} intensity={1.45} />
+          <ParticleBoombox
+            getProgress={getBoomboxProgress}
+            paused={!active}
+            intensity={1.45}
+            albumCover={scatterAlbum}
+            value={0}
+          />
         </div>
       )}
 

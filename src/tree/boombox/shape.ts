@@ -25,7 +25,6 @@ const DIM: [number, number, number] = [0.4, 0.55, 0.85]
 const DARK: [number, number, number] = [0.22, 0.34, 0.6]
 const GOLD: [number, number, number] = [1, 0.8, 0.48]
 const RED: [number, number, number] = [1, 0.36, 0.3]
-const ORANGE: [number, number, number] = [1, 0.62, 0.32]
 
 type RawPoint = {
   x: number
@@ -183,7 +182,6 @@ export function buildBoomboxPoints(): BoomboxPoint[] {
   for (let x = -0.195; x <= 0.196; x += 0.03) {
     line(x, 0.105, x, 0.118, DIM, 0.35, 0.0032, 0.008)
   }
-  line(0.02, 0.1, 0.02, 0.19, ORANGE, 0.75, 0.0045, 0.012)
 
   // 顶部一排按键
   for (let i = 0; i < 5; i++) {

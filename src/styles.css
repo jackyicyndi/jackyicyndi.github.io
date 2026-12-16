@@ -352,10 +352,10 @@ a {
 /* 树底的粒子收录机（拖放目标） */
 .tree-boombox {
   position: absolute;
-  left: 50%;
-  bottom: clamp(6px, 1.6vh, 18px);
-  transform: translateX(-50%);
-  width: clamp(200px, 23vw, 330px);
+  left: clamp(14px, 3.2vw, 48px);
+  top: 52%;
+  transform: translateY(-50%);
+  width: clamp(190px, 21vw, 310px);
   aspect-ratio: 1.12 / 0.88;
   z-index: 5;
   pointer-events: none;
@@ -429,6 +429,18 @@ a {
 
 .player-head {
   text-align: center;
+  animation: player-ui-in 0.5s ease-out 0.5s both;
+}
+
+@keyframes player-ui-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .player-kicker {
@@ -463,8 +475,16 @@ a {
   width: min(760px, 88vw);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   flex: 0 0 auto;
+  padding: 14px 22px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(190, 210, 255, 0.14);
+  background: linear-gradient(180deg, rgba(32, 43, 64, 0.9) 0%, rgba(12, 18, 32, 0.92) 100%);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  animation: player-ui-in 0.5s ease-out 0.85s both;
 }
 
 .player-progress-wrap {
@@ -474,48 +494,59 @@ a {
 .player-progress {
   display: block;
   width: 100%;
-  height: 6px;
+  height: 16px;
   appearance: none;
   -webkit-appearance: none;
   border-radius: 999px;
   outline: none;
   cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .player-progress::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #dfeaff;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 0 10px rgba(160, 200, 255, 0.9);
+  width: 26px;
+  height: 18px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f6f9fd 0%, #cdd5df 45%, #8e99a8 100%);
+  border: 1px solid #556171;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .player-progress::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #dfeaff;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 0 10px rgba(160, 200, 255, 0.9);
+  width: 26px;
+  height: 18px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f6f9fd 0%, #cdd5df 45%, #8e99a8 100%);
+  border: 1px solid #556171;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .player-times {
   display: flex;
   justify-content: space-between;
-  margin-top: 6px;
+  margin-top: 7px;
   font-size: 12px;
-  color: rgba(210, 225, 255, 0.58);
+  letter-spacing: 0.08em;
+  color: rgba(255, 196, 128, 0.82);
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 10px rgba(255, 160, 70, 0.3);
 }
 
 .player-buttons {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 2vw, 22px);
+  gap: clamp(10px, 1.8vw, 20px);
+  padding-top: 2px;
 }
 
 .player-btn {
@@ -523,61 +554,98 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-width: 62px;
-  padding: 8px 14px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(16, 28, 52, 0.62);
-  color: #dbe7ff;
+  gap: 3px;
+  min-width: 72px;
+  height: 58px;
+  padding: 8px 12px 6px;
+  border-radius: 8px 8px 10px 10px;
+  border: 1px solid #2f3948;
+  background: linear-gradient(180deg, #eef2f8 0%, #cfd6e1 42%, #a9b3c2 78%, #8c97a7 100%);
+  color: #1b2431;
   font-size: 11px;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 4px 0 #465263,
+    0 7px 10px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.22);
   cursor: pointer;
   transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.15s ease;
 }
 
 .player-btn:hover {
-  background: rgba(120, 150, 255, 0.18);
-  border-color: rgba(160, 190, 255, 0.55);
-  color: #fff;
+  filter: brightness(1.06);
+}
+
+.player-btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #465263,
+    0 2px 4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
 .player-btn-play {
-  width: 64px;
-  height: 64px;
-  min-width: 64px;
+  min-width: 82px;
+  height: 66px;
   padding: 0;
-  border-radius: 50%;
-  border-color: rgba(200, 220, 255, 0.5);
-  background: rgba(150, 185, 255, 0.16);
-  box-shadow: 0 0 24px rgba(130, 170, 255, 0.28);
+  border-radius: 10px;
+  border-color: #05090f;
+  background: linear-gradient(180deg, #3d4756 0%, #222a36 45%, #101620 100%);
+  color: #f2f6ff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 4px 0 #05090e,
+    0 8px 12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.6);
 }
 
 .player-btn-play:hover {
-  background: rgba(160, 195, 255, 0.26);
+  filter: brightness(1.12);
+}
+
+.player-btn-play:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #05090e,
+    0 2px 4px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 @media (max-width: 640px) {
   .tree-boombox {
-    width: clamp(170px, 46vw, 240px);
-    bottom: 64px;
+    width: clamp(140px, 38vw, 190px);
+    left: 10px;
+    top: auto;
+    bottom: 72px;
+    transform: none;
   }
 
   .player-stage {
     width: min(760px, 94vw, 62vh);
   }
 
+  .player-controls {
+    padding: 10px 12px 12px;
+    gap: 8px;
+  }
+
   .player-btn {
-    min-width: 52px;
-    padding: 7px 10px;
+    min-width: 50px;
+    height: 48px;
+    padding: 6px 8px 4px;
+    font-size: 10px;
   }
 
   .player-btn-play {
-    width: 56px;
+    min-width: 58px;
     height: 56px;
-    min-width: 56px;
+    padding: 0;
   }
 }

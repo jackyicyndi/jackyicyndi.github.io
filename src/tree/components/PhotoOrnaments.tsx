@@ -213,6 +213,7 @@ interface PhotoOrnamentsProps {
   onSelectCard: (idx: number | null) => void;
   onTapeDragMove?: (clientX: number, clientY: number) => void;
   onTapeRelease?: (clientX: number, clientY: number) => void;
+  hideSelected?: boolean;
 }
 
 interface SpotlightSlot {
@@ -243,6 +244,7 @@ export function PhotoOrnaments({
   onSelectCard,
   onTapeDragMove,
   onTapeRelease,
+  hideSelected = false,
 }: PhotoOrnamentsProps) {
   const entries = useDynamicMediaTextures(mediaItems, lazyVideos);
   const groupRef = useRef<THREE.Group>(null);
@@ -599,6 +601,8 @@ export function PhotoOrnaments({
       if (selBlend > 0.001) {
         cardGroup.quaternion.slerp(state.camera.quaternion, selBlend);
       }
+      // 转入播放器时把选中的盒子藏起来（它和收录机一起化成粒子）
+      cardGroup.visible = !(hideSelected && selectedCardIndex === i);
     }
   });
 
