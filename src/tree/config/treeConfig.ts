@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 
 export type TreeMode = 'INTRO' | 'FORMED' | 'CHAOS';
 export type QualityPreset = 'auto' | 'smooth' | 'high';
@@ -40,7 +40,7 @@ export const TREE_CONFIG = {
   counts: {
     foliage: 82000, // Full lush 11-tier pure-particle frosted spruce + inner sapphire-gold volume + stardust streams
     flares: 380,    // Multi-scale photographic diamond optical cross-flares
-    ornaments: 21,  // 21 album ornaments
+    ornaments: 21,  // 21 张专辑封面
     elements: 54,   // Delicate champagne-gold micro-pearls & tiny crystal drops
     lights: 680,    // Pinpoint starlight micro-glints
   },
@@ -77,8 +77,8 @@ export const TREE_CONFIG = {
     totalDuration: 14.2,
   },
   camera: {
-    heroPos: new THREE.Vector3(0, 0.9, 43),
-    heroTarget: new THREE.Vector3(0, -0.9, 0),
+    heroPos: new THREE.Vector3(0, 1.2, 47),
+    heroTarget: new THREE.Vector3(0, -0.4, 0),
     fov: 44,
   },
 } as const;
@@ -161,3 +161,4 @@ export function computeIntroMetrics(elapsed: number): IntroTimelineMetrics {
     isDone: t >= totalDuration,
   };
 }
+

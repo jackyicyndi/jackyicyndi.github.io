@@ -102,13 +102,13 @@ npm run preview    # 预览构建产物
 - 粒子特效做过三版（CSS 点阵遮罩 / canvas 边缘粒子 / 照片碎裂），**最终全部撤掉**，只保留两端透明度淡出
 - 图片最初 40 张单请求 → 160 张 → 因为加载慢改成雪碧图并降到 **80 张**
 - `FOREVER LOVE` 一行是后加的，位置在标题正下方
+## 圣诞树页（3D 星河）—— 2026-12-16 整页重写
 
-## 圣诞树页（3D 星河）
-
-- 技术：直接移植自 `Feng-PH/warm-winter-christmas-tree`（MIT）：Three.js + R3F + Drei + Postprocessing（Bloom/Vignette）+ OrbitControls
-- 源文件在 `src/winter/`：`WinterTree.tsx`（入口）、`components/`（TreeFoliage 82k 粒子、TreeDecorations、TopStar、PhotoOrnaments、CosmicGenesisFX、CosmicBackdrop、OpticalFlares、CameraDirector）、`config/treeConfig.ts`、`media.ts`（21 张专辑图，替代原仓库的 virtual:photo-manifest）
-- 已去掉：手势识别（MediaPipe）、视频背景、上传/调试 HUD、缩放
-- 保留：14.2 秒星河创生开场、82k 粒子（手机会自动降到 48k）、镜头运镜 + 拖拽旋转 + 自动旋转、点击照片放大、顶部球体星
-- 按钮：右下「重播星河」「消散/聚合」；`?skipIntro=1` 可跳过开场
-- 入口：第一页向下滚 / 右下箭头翻到第二页；`WinterTree` 是懒加载 chunk（gzip ~285KB），翻到第二页才加载
-- 原仓库自带素材（三角洲游戏图/视频）未带入；照片用 `public/albums/01-21.webp`
+- 技术：从 `Feng-PH/warm-winter-christmas-tree`（MIT）**干净移植**：Three.js + R3F + Drei + Postprocessing（Bloom/Vignette）+ OrbitControls
+- 源文件在 `src/tree/`：`WinterTree.tsx`（入口，场景照搬参考仓库 App 的 3D 部分）、`components/`（TreeFoliage 82k 粒子、TreeDecorations、TopStar 水晶球星、PhotoOrnaments、CosmicGenesisFX、CosmicBackdrop、OpticalFlares、CameraDirector，均为参考仓库原版文件）、`config/treeConfig.ts`（仅 `counts.ornaments` 由 24 改为 21）、`media.ts`（21 张专辑图，替代原仓库的 virtual:photo-manifest）
+- 挂饰照片：`E:\Desktop\专辑` 的 21 张专辑封面 → `scripts/import-albums.py` → `public/albums/01-21.webp`，作为拍立得照片挂在树上
+- 去掉：手势识别（MediaPipe / GestureController 未移植）、背景视频（WarmWinterVideoBackdrop 未移植）、三角洲素材、上传/调试 HUD
+- 保留参考仓库效果：14.2 秒星河创生开场、82k 粒子（手机自动 48k 流畅档）、水晶球树顶星、镜头运镜、拖拽旋转、滚轮/双指缩放、自动旋转、点击照片放大、3 路错峰呼吸聚焦、雪、彩灯、星芒
+- 右下角按钮：重播星河 / 消散·聚合；键盘 R / Space / Esc 同参考仓库；`?skipIntro=1` 跳过开场
+- 适配两页结构：`WinterTree` 懒加载（翻到第二页才加载）；仅在树页可见时渲染（frameloop）；树页可见时暂停底层 Starfield 2D 动画（它被 3D 层完全挡住，同时避免合成卡顿造成偶发整帧暗闪）
+- 返回照片墙：右上角 ↑ 按钮（滚轮在树页用于缩放，不再翻页）

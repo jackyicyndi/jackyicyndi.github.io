@@ -19,13 +19,12 @@ import { FairyLights, ChristmasElements, TreeBaseGifts } from './components/Tree
 import { PhotoOrnaments } from './components/PhotoOrnaments'
 import { CameraDirector } from './components/CameraDirector'
 import { defaultMediaItems } from './media'
-import { zoomCamera } from './interactionState'
 
 type Props = {
   active: boolean
 }
 
-type SceneProps = {
+interface SceneProps {
   mode: TreeMode
   quality: ResolvedQuality
   introTimeRef: React.MutableRefObject<number>
@@ -34,7 +33,9 @@ type SceneProps = {
   onSelectCard: (idx: number | null) => void
 }
 
-function ChristmasScene({
+// 场景完全按参考仓库 Warm Winter Christmas Tree 的 App 场景搭建：
+// 只有 3D 树本身（去掉手势识别、背景视频、上传面板和其它附加功能）
+function ChristmasExperience({
   mode,
   quality,
   introTimeRef,
@@ -46,7 +47,11 @@ function ChristmasScene({
     <>
       <PerspectiveCamera
         makeDefault
-        position={[TREE_CONFIG.camera.heroPos.x, TREE_CONFIG.camera.heroPos.y, TREE_CONFIG.camera.heroPos.z]}
+        position={[
+          TREE_CONFIG.camera.heroPos.x,
+          TREE_CONFIG.camera.heroPos.y,
+          TREE_CONFIG.camera.heroPos.z,
+        ]}
         fov={TREE_CONFIG.camera.fov}
         near={0.2}
         far={420}
@@ -64,7 +69,6 @@ function ChristmasScene({
 
       <CosmicBackdrop introTimeRef={introTimeRef} quality={quality} />
 
-      {/* 程序化环境光：不依赖任何外部贴图 */}
       <Environment resolution={256} frames={1}>
         <Lightformer form="ring" intensity={2.2} color="#fff2db" scale={18} position={[0, 14, 8]} target={[0, 0, 0]} />
         <Lightformer form="circle" intensity={1.8} color="#a8c8ff" scale={12} position={[-18, 8, -10]} target={[0, 0, 0]} />
@@ -107,58 +111,55 @@ function ChristmasScene({
 }
 
 export default function WinterTree({ active }: Props) {
-  const skipIntro = new URLSearchParams(window.location.search).get('skipIntro') === '1'
-  const [mode, setMode] = useState<TreeMode>(skipIntro ? 'FORMED' : 'INTRO')
+  const params = useRef(new URLSearchParams(window.location.search)).current
+  const skipIntro = params.get('skipIntro') === '1'
+  const [isMobile] = useState(() => detectIsMobileDevice())
+  const [quality] = useState<ResolvedQuality>(() => (isMobile ? 'smooth' : 'high'))
+  const [mode, setMode] = useState<TreeMode>(() => (skipIntro ? 'FORMED' : 'INTRO'))
   const introTimeRef = useRef(skipIntro ? TREE_CONFIG.intro.totalDuration + 3 : 0)
-  const [quality] = useState<ResolvedQuality>(() => (detectIsMobileDevice() ? 'smooth' : 'high'))
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(null)
 
-  const handleIntroComplete = useCallback(() => setMode('FORMED'), [])
   const handleSelectCard = useCallback((idx: number | null) => {
     setSelectedCardIndex((prev) => (idx === null || prev === idx ? null : idx))
   }, [])
 
-  const replayIntro = useCallback(() => {
+  const handleIntroComplete = useCallback(() => setMode('FORMED'), [])
+
+  const handleReplayIntro = useCallback(() => {
     setSelectedCardIndex(null)
     introTimeRef.current = 0
     setMode('INTRO')
   }, [])
 
-  const toggleChaos = useCallback(() => {
+  const handleToggleDisperse = useCallback(() => {
     setSelectedCardIndex(null)
-    setMode((prev) => {
-      if (prev === 'INTRO') {
-        introTimeRef.current = TREE_CONFIG.intro.totalDuration + 2
-        return 'FORMED'
-      }
-      return prev === 'CHAOS' ? 'FORMED' : 'CHAOS'
-    })
-  }, [])
+    if (mode === 'INTRO') {
+      introTimeRef.current = TREE_CONFIG.intro.totalDuration + 2.0
+      setMode('FORMED')
+      return
+    }
+    setMode((prev) => (prev === 'CHAOS' ? 'FORMED' : 'CHAOS'))
+  }, [mode])
 
-  // 滚轮仍然翻页：把树页画布上的滚轮事件拦住，不让 OrbitControls 抢走（Ctrl+滚轮除外）
+  // 参考仓库的快捷键：R 重播、Space 散开/聚合、Esc 缩回照片
   useEffect(() => {
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) return
-      const t = e.target as Element | null
-      if (t && typeof t.closest === 'function' && t.closest('.winter-root')) {
-        e.stopPropagation()
+    if (!active) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedCardIndex(null)
+      } else if (e.key === 'r' || e.key === 'R') {
+        handleReplayIntro()
+      } else if (e.code === 'Space') {
+        e.preventDefault()
+        handleToggleDisperse()
       }
     }
-    window.addEventListener('wheel', onWheel, { capture: true, passive: true })
-    return () => window.removeEventListener('wheel', onWheel, { capture: true })
-  }, [])
-
-  // 调试用：?openCard=1 直接打开指定编号的盒子
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search).get('openCard')
-    if (p === null) return
-    const idx = Number(p)
-    const timer = window.setTimeout(() => setSelectedCardIndex(Number.isFinite(idx) ? idx : null), 400)
-    return () => window.clearTimeout(timer)
-  }, [])
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [active, handleReplayIntro, handleToggleDisperse])
 
   return (
-    <div className="winter-root">
+    <div className="tree-root">
       <Canvas
         onPointerMissed={() => setSelectedCardIndex(null)}
         frameloop={active ? 'always' : 'never'}
@@ -170,7 +171,7 @@ export default function WinterTree({ active }: Props) {
           toneMappingExposure: 1.02,
         }}
       >
-        <ChristmasScene
+        <ChristmasExperience
           mode={mode}
           quality={quality}
           introTimeRef={introTimeRef}
@@ -180,29 +181,11 @@ export default function WinterTree({ active }: Props) {
         />
       </Canvas>
 
-      <div className="winter-controls">
-        <div className="winter-zoom">
-          <button
-            type="button"
-            className="winter-btn winter-zoom-btn"
-            onClick={() => zoomCamera(0.86)}
-            aria-label="放大"
-          >
-            ＋
-          </button>
-          <button
-            type="button"
-            className="winter-btn winter-zoom-btn"
-            onClick={() => zoomCamera(1 / 0.86)}
-            aria-label="缩小"
-          >
-            －
-          </button>
-        </div>
-        <button type="button" className="winter-btn" onClick={replayIntro}>
+      <div className="tree-controls">
+        <button type="button" className="tree-btn" onClick={handleReplayIntro}>
           重播星河
         </button>
-        <button type="button" className="winter-btn" onClick={toggleChaos}>
+        <button type="button" className="tree-btn" onClick={handleToggleDisperse}>
           {mode === 'CHAOS' ? '聚合' : '消散'}
         </button>
       </div>

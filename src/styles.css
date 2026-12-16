@@ -265,19 +265,19 @@ a {
   box-shadow: 0 10px 34px -16px rgba(120, 160, 255, 0.9);
 }
 
-/* ---------- 3D 星河圣诞树（搬运自参考仓库） ---------- */
-.winter-root {
+/* ---------- 3D 星河圣诞树（参考仓库的干净移植） ---------- */
+.tree-root {
   position: absolute;
   inset: 0;
   background: #09132b;
   touch-action: none;
 }
 
-.winter-root canvas {
+.tree-root canvas {
   display: block;
 }
 
-.winter-loading {
+.tree-loading {
   position: absolute;
   inset: 0;
   display: grid;
@@ -288,7 +288,7 @@ a {
   letter-spacing: 0.3em;
 }
 
-.winter-controls {
+.tree-controls {
   position: absolute;
   right: clamp(16px, 3vw, 28px);
   bottom: clamp(16px, 3vh, 26px);
@@ -298,7 +298,7 @@ a {
   gap: 8px;
 }
 
-.winter-btn {
+.tree-btn {
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -313,28 +313,11 @@ a {
     color 0.2s;
 }
 
-.winter-btn:hover {
+.tree-btn:hover {
   background: rgba(120, 150, 255, 0.16);
   border-color: rgba(160, 190, 255, 0.5);
   color: #fff;
 }
-
-.winter-zoom {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-.winter-zoom-btn {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-  line-height: 1;
-}
-
 @media (max-width: 640px) {
   .stage {
     padding: 18px 5vw 22px;

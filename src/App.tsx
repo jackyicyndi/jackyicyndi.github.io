@@ -3,7 +3,7 @@ import PhotoStream from './components/PhotoStream'
 import Starfield from './components/Starfield'
 import { links, photos, site } from './content'
 
-const WinterTree = lazy(() => import('./winter/WinterTree'))
+const WinterTree = lazy(() => import('./tree/WinterTree'))
 
 const topRow = links.slice(0, 4)
 const bottomRow = links.slice(4)
@@ -87,7 +87,7 @@ export default function App() {
         {/* 第二页：星河圣诞树（3D，整页搬运自参考仓库） */}
         <section className="page page-tree" ref={treePageRef}>
           {treeMounted ? (
-            <Suspense fallback={<div className="winter-loading">星河正在生成…</div>}>
+            <Suspense fallback={<div className="tree-loading">星河正在生成…</div>}>
               <WinterTree active={treeActive} />
             </Suspense>
           ) : null}
