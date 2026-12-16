@@ -19,12 +19,14 @@ type Meteor = {
   len: number
 }
 
-// 星空背景：闪烁星点 + 静态星云 + 偶尔划过的流星。
+// 星空背景：闪烁星点 + 偶尔划过的流星。
 // 全部画在一张 canvas 上，避免几百个 DOM 节点。
-export default function Starfield() {
+// paused=true 时停掉动画（翻到圣诞树页时这块被 3D 画布完全挡住，没必要继续画）
+export default function Starfield({ paused = false }: { paused?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
+    if (paused) return
     const canvas = ref.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -169,7 +171,7 @@ export default function Starfield() {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', onResize)
     }
-  }, [])
+  }, [paused])
 
   return <canvas ref={ref} className="starfield" aria-hidden="true" />
 }

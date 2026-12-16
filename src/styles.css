@@ -91,11 +91,9 @@ a {
   place-items: center;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(10, 18, 34, 0.62);
   color: rgba(200, 214, 255, 0.82);
   cursor: pointer;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   transition:
     background 0.2s,
     color 0.2s,
@@ -309,8 +307,6 @@ a {
   font-size: 12px;
   letter-spacing: 0.1em;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   transition:
     background 0.2s,
     border-color 0.2s,

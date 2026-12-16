@@ -47,7 +47,7 @@ export default function App() {
 
   return (
     <>
-      <Starfield />
+      <Starfield paused={treeActive} />
 
       <div className="pages" ref={pagesRef}>
         {/* 第一页：照片墙 */}
