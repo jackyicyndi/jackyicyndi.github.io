@@ -1,8 +1,10 @@
-﻿import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MathUtils } from 'three';
 import type { MediaItem } from '../media';
+import { OpenableCase } from './OpenableCase';
+import { interactionState } from '../interactionState';
 import {
   TREE_CONFIG,
   clamp01,
@@ -21,30 +23,14 @@ interface LoadedMediaTexture {
 }
 
 function createFallbackTexture(): THREE.CanvasTexture {
+  // 贴图加载完成前保持透明，加载好会自动显现
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createLinearGradient(0, 0, 256, 256);
-    grad.addColorStop(0, '#0c3b27');
-    grad.addColorStop(1, '#1e5c45');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = 'rgba(255, 216, 117, 0.7)';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(18, 18, 220, 220);
-    ctx.fillStyle = '#ffd875';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('MERRY', 128, 118);
-    ctx.fillText('CHRISTMAS', 128, 154);
-  }
+  canvas.width = 4;
+  canvas.height = 4;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-
 function useDynamicMediaTextures(items: MediaItem[], lazyVideos: boolean): LoadedMediaTexture[] {
   const fallback = useMemo(() => createFallbackTexture(), []);
   const fallbackEntry = useMemo<LoadedMediaTexture>(
@@ -236,6 +222,8 @@ interface SpotlightSlot {
 }
 
 const lookTarget = new THREE.Vector3();
+const tmpBoxRight = new THREE.Vector3();
+const tmpBoxUp = new THREE.Vector3();
 const tmpTreePos = new THREE.Vector3();
 const tmpChaosPos = new THREE.Vector3();
 const tmpCamLocal = new THREE.Vector3();
@@ -273,6 +261,20 @@ export function PhotoOrnaments({
   const galleryStartElapsedRef = useRef<number | null>(null);
   const cardFocusRef = useRef<Float32Array>(new Float32Array(count));
   const cardSelectRef = useRef<Float32Array>(new Float32Array(count));
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  const boxDragRef = useRef({ x: 0, y: 0 });
+  const boxCleanupRef = useRef<(() => void) | null>(null);
+
+  // 关闭/切换选中卡片时，把被拖动过的盒子归位并解锁相机
+  useEffect(() => {
+    boxDragRef.current.x = 0;
+    boxDragRef.current.y = 0;
+    if (boxCleanupRef.current) {
+      boxCleanupRef.current();
+      boxCleanupRef.current = null;
+    }
+  }, [selectedCardIndex]);
 
   useEffect(() => {
     if (!lazyVideos || selectedCardIndex === null || entries.length === 0) {
@@ -380,7 +382,7 @@ export function PhotoOrnaments({
       const chaosOrbitSpeed = ring === 0 ? 0.05 : -0.035;
 
       const isFeatured = i % 6 === 0;
-      const baseScale = isFeatured ? 1.16 : 0.88 + rand() * 0.22;
+      const baseScale = (isFeatured ? 1.16 : 0.88 + rand() * 0.22) * 1.15;
       const borderColor =
         TREE_CONFIG.colors.borders[Math.floor(rand() * TREE_CONFIG.colors.borders.length)];
 
@@ -573,10 +575,18 @@ export function PhotoOrnaments({
         const maxHScale = (maxHFrac * visH) / Math.max(0.2, dims.borderH);
         const maxWScale = (maxWFrac * visW) / Math.max(0.2, dims.borderW);
         const enlargedScale = Math.min(areaScale, maxHScale, maxWScale);
-        cardGroup.scale.setScalar(MathUtils.lerp(baseScaleVal, enlargedScale, selBlend));
+        cardGroup.scale.setScalar(MathUtils.lerp(baseScaleVal, enlargedScale * 0.74, selBlend));
       } else {
         cardGroup.position.copy(tmpBasePos);
         cardGroup.scale.setScalar(baseScaleVal);
+      }
+
+      // 打开后的盒子可自由拖动（相机平面内平移）
+      if (i === 1 && selBlend > 0.001) {
+        tmpBoxRight.set(1, 0, 0).applyQuaternion(state.camera.quaternion);
+        tmpBoxUp.set(0, 1, 0).applyQuaternion(state.camera.quaternion);
+        cardGroup.position.addScaledVector(tmpBoxRight, boxDragRef.current.x * selBlend);
+        cardGroup.position.addScaledVector(tmpBoxUp, boxDragRef.current.y * selBlend);
       }
 
       lookTarget.set(tmpBasePos.x * 2.18, tmpBasePos.y + 0.36, tmpBasePos.z * 2.18);
@@ -602,124 +612,117 @@ export function PhotoOrnaments({
     onSelectCard(idx);
   };
 
+  // 已打开的 02 号盒：按住盒体（不是小磁带）可以在全屏范围内拖动
+  const handleBoxPointerDown = (e: ThreeEvent<PointerEvent>, idx: number) => {
+    if (idx !== 1 || mode !== 'FORMED' || selectedCardIndex !== 1) return;
+    e.stopPropagation();
+    const root = groupRef.current;
+    const card = root?.children[idx];
+    if (!card) return;
+
+    const world = new THREE.Vector3();
+    card.getWorldPosition(world);
+    const dist = camera.position.distanceTo(world);
+    const fov = (camera as THREE.PerspectiveCamera).fov ?? TREE_CONFIG.camera.fov;
+    const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(fov) * 0.5);
+    const visW = visH * (size.width / Math.max(1, size.height));
+    const perPx = visH / Math.max(1, size.height);
+    const maxX = visW * 0.42;
+    const maxY = visH * 0.42;
+    const startX = boxDragRef.current.x;
+    const startY = boxDragRef.current.y;
+    const startPx = e.clientX;
+    const startPy = e.clientY;
+
+    interactionState.lockOrbit = true;
+    document.body.style.cursor = 'grabbing';
+
+    const move = (ev: PointerEvent) => {
+      const dx = (ev.clientX - startPx) * perPx;
+      const dy = (ev.clientY - startPy) * perPx;
+      boxDragRef.current.x = Math.max(-maxX, Math.min(maxX, startX + dx));
+      boxDragRef.current.y = Math.max(-maxY, Math.min(maxY, startY - dy));
+    };
+    const up = () => {
+      interactionState.lockOrbit = false;
+      document.body.style.cursor = 'auto';
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      boxCleanupRef.current = null;
+    };
+    boxCleanupRef.current = up;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
   return (
     <group ref={groupRef}>
       {cards.map((_, i) => {
         const entry = entries[i % entries.length];
         const cardTex =
           activeVideoOverlay?.cardIndex === i ? activeVideoOverlay.texture : entry.texture;
-        const isVideo = entry.item.kind === 'video';
-        const { photoW, photoH, borderW, borderH, borderOffsetY } = getPolaroidDimensions(
-          entry.aspect
-        );
-        const frameColor = isVideo ? '#f7e9cf' : '#f7efe2';
-        const frameEmissive = isVideo ? '#f0c469' : '#f7efe2';
-        const frameEmissiveIntensity = isVideo ? 0.22 : 0.14;
+        const { photoW, photoH } = getPolaroidDimensions(entry.aspect);
+        const isOpenable = i === 1;
 
         return (
           <group
             key={i}
             visible={false}
             onClick={(e) => handleCardClick(e, i)}
+            onPointerDown={isOpenable ? (e) => handleBoxPointerDown(e, i) : undefined}
             onPointerOver={(e) => {
               if (mode === 'INTRO') return;
               e.stopPropagation();
-              document.body.style.cursor = 'pointer';
+              document.body.style.cursor =
+                isOpenable && selectedCardIndex === i ? 'grab' : 'pointer';
             }}
             onPointerOut={() => {
               document.body.style.cursor = 'auto';
             }}
           >
-            {/* Front face */}
-            <group position={[0, 0, 0.018]}>
-              <mesh geometry={unitPlane} scale={[photoW, photoH, 1]}>
-                <meshStandardMaterial
-                  map={cardTex}
-                  color="#d8d4cc"
-                  roughness={0.88}
-                  metalness={0}
-                  emissive="#ffffff"
-                  emissiveMap={cardTex}
-                  emissiveIntensity={0.44}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-              <mesh
-                geometry={unitPlane}
-                position={[0, borderOffsetY, -0.006]}
-                scale={[borderW, borderH, 1]}
-              >
-                <meshStandardMaterial
-                  color={frameColor}
-                  emissive={frameEmissive}
-                  emissiveIntensity={frameEmissiveIntensity}
-                  roughness={0.76}
-                  metalness={isVideo ? 0.12 : 0.04}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-              <mesh
-                geometry={unitPlane}
-                position={[0, borderOffsetY, -0.012]}
-                scale={[borderW + 0.05, borderH + 0.05, 1]}
-              >
-                <meshStandardMaterial
-                  color="#f0c469"
-                  emissive="#f0c469"
-                  emissiveIntensity={0.28}
-                  roughness={0.28}
-                  metalness={0.72}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-            </group>
-            {/* Back face */}
-            <group position={[0, 0, -0.018]} rotation={[0, Math.PI, 0]}>
-              <mesh geometry={unitPlane} scale={[photoW, photoH, 1]}>
-                <meshStandardMaterial
-                  map={cardTex}
-                  color="#d8d4cc"
-                  roughness={0.88}
-                  metalness={0}
-                  emissive="#ffffff"
-                  emissiveMap={cardTex}
-                  emissiveIntensity={0.44}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-              <mesh
-                geometry={unitPlane}
-                position={[0, borderOffsetY, -0.006]}
-                scale={[borderW, borderH, 1]}
-              >
-                <meshStandardMaterial
-                  color={frameColor}
-                  emissive={frameEmissive}
-                  emissiveIntensity={frameEmissiveIntensity}
-                  roughness={0.76}
-                  metalness={isVideo ? 0.12 : 0.04}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-              <mesh
-                geometry={unitPlane}
-                position={[0, borderOffsetY, -0.012]}
-                scale={[borderW + 0.05, borderH + 0.05, 1]}
-              >
-                <meshStandardMaterial
-                  color="#f0c469"
-                  emissive="#f0c469"
-                  emissiveIntensity={0.28}
-                  roughness={0.28}
-                  metalness={0.72}
-                  side={THREE.FrontSide}
-                />
-              </mesh>
-            </group>
+            {isOpenable ? (
+              <OpenableCase
+                open={selectedCardIndex === i && mode === 'FORMED'}
+                width={photoW}
+                height={photoH}
+                frontTexture={cardTex}
+              />
+            ) : (
+              <>
+                {/* 正面：透明背景的磁带盒贴图 */}
+                <mesh geometry={unitPlane} position={[0, 0, 0.018]} scale={[photoW, photoH, 1]}>
+                  <meshBasicMaterial
+                    map={cardTex}
+                    transparent
+                    alphaTest={0.25}
+                    toneMapped={false}
+                    side={THREE.FrontSide}
+                  />
+                </mesh>
+                {/* 背面 */}
+                <mesh
+                  geometry={unitPlane}
+                  position={[0, 0, -0.018]}
+                  rotation={[0, Math.PI, 0]}
+                  scale={[photoW, photoH, 1]}
+                >
+                  <meshBasicMaterial
+                    map={cardTex}
+                    transparent
+                    alphaTest={0.25}
+                    toneMapped={false}
+                    side={THREE.FrontSide}
+                  />
+                </mesh>
+              </>
+            )}
           </group>
         );
       })}
     </group>
   );
 }
+
 

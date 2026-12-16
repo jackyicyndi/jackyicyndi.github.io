@@ -141,6 +141,17 @@ export default function WinterTree({ active }: Props) {
     setMode((prev) => (prev === 'CHAOS' ? 'FORMED' : 'CHAOS'))
   }, [mode])
 
+  // 调试用：?openCard=1 直接打开 02 号（爱你）盒子
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get('openCard')
+    if (p === null) return
+    const idx = Number(p)
+    const timer = window.setTimeout(() => {
+      setSelectedCardIndex(Number.isFinite(idx) ? idx : null)
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   // 参考仓库的快捷键：R 重播、Space 散开/聚合、Esc 缩回照片
   useEffect(() => {
     if (!active) return

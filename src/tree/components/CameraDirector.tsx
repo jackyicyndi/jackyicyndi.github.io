@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { interactionState } from '../interactionState';
 import {
   TREE_CONFIG,
   smoothstep,
@@ -200,6 +201,8 @@ export function CameraDirector({
 
     const ctrl = controlsRef.current;
     if (ctrl) {
+      // 拖盒子/拖磁带期间锁住相机
+      ctrl.enabled = !interactionState.lockOrbit;
       ctrl.autoRotateSpeed = smoothstep(0.0, 2.2, formedElapsedRef.current) * 0.24;
       if (Math.abs(rotationSpeed) > 0.0005) {
         ctrl.setAzimuthalAngle(ctrl.getAzimuthalAngle() + rotationSpeed);

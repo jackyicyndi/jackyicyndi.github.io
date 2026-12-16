@@ -112,3 +112,15 @@ npm run preview    # 预览构建产物
 - 右下角按钮：重播星河 / 消散·聚合；键盘 R / Space / Esc 同参考仓库；`?skipIntro=1` 跳过开场
 - 适配两页结构：`WinterTree` 懒加载（翻到第二页才加载）；仅在树页可见时渲染（frameloop）；树页可见时暂停底层 Starfield 2D 动画（它被 3D 层完全挡住，同时避免合成卡顿造成偶发整帧暗闪）
 - 返回照片墙：右上角 ↑ 按钮（滚轮在树页用于缩放，不再翻页）
+## 2026-12-17 挂饰改成专辑壳 + 爱你(02)开盒
+
+- 挂饰照片 → 专辑壳：`public/albums/case-01..21.webp`（透明背景竖版磁带盒，300px，`scripts/render-textures.mjs` 用 `scripts/templates/_case.html` 生成）；素材依然是 `E:\Desktop\专辑` 的 21 张封面
+- 挂饰材质：`PhotoOrnaments` 里去掉拍立得白框/金边，改成 `meshBasicMaterial`（不受光照、`toneMapped=false`）直接显示贴图 = 增亮；挂饰 `baseScale` 改成参考值 × 1.15（比上一版略小一点）
+- 愛你（数组索引 1，即 02）这一盒可开盒：`src/tree/components/OpenableCase.tsx`
+  - 盖子绕右侧铰链翻开约 175°，露出内页 `lidback-02.webp`：专辑照片 + 曲目表（按「1 爱你、2 月光、3 明天见、4 恋爱节奏、5 糖罐子、6 爱的套餐、7 第一次爱的人、8 抱着你哭、9 心心相印、10 羽毛」的顺序）
+  - 小磁带 `tape-02.webp`（方案 B：整壳就是专辑照片）
+  - 盒内托盘 `tray.webp`
+  - 打开后可以拖动盒体（全屏范围），小磁带也能拖到屏幕任意位置（不限制范围）
+  - 拖动时通过 `src/tree/interactionState.ts` 锁住 OrbitControls（`CameraDirector` 里每帧读取）
+  - 调试：`?skipIntro=1&openCard=1` 直接打开 02 盒
+- 模板文件在 `scripts/templates/`（`_case.html`、`_tray.html`、`_tape.html`、`_lidback.html`），重新生成贴图：`node scripts/render-textures.mjs`（需要先起 dev server，再手动用 Pillow 把 PNG 转成 webp——当前的转换命令没有包进脚本）
