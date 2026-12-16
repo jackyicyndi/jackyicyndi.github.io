@@ -147,3 +147,10 @@ npm run preview    # 预览构建产物
   - 返回依旧重置盒子（selectedCardIndex=null）与播放器
 - 音频仍为 180s 占位时长模拟（`PLACEHOLDER_DURATION`），接音频后替换。
 - 新增测试脚本：`transition-test.mjs`、`transition-cast.mjs`、`player-controls-test.mjs`、`gather-test.mjs`（验证指针移动、播完自动暂停）。
+
+## 2026-12-17（三）播放器按键改为光粒子实体键
+
+- 播放界面的 5 个按钮从 HTML/CSS 拟物键改成**光粒子画的实体键**：`src/tree/boombox/keysShape.ts`（键帽轮廓、倒角、厚度线、高光、填充微光、双三角快退/快进图标、7 段数码管风格的 60/15 数字、播放三角/暂停双条）+ `src/tree/boombox/ParticleKeys.tsx`（Canvas 2D 光粒子绘制）。
+- 按键交互：透明 HTML 热区覆盖在 Canvas 上（grid 五列），`pointerdown` 触发键帽下沉 0.018 + 变亮 180ms 的按下动画；hover 变亮；播放状态切换时中央键在 ▶/❚❚ 之间切换（`playing` prop）。
+- 布局：`.player-keys` 宽 min(620px, 78vw)，宽高比 1/0.17；`.player-stage` 最大宽度改 74vh；移除旧的 `.player-btn*` 样式。进度条仍是 HTML 金属滑块，橙色指针仍随进度在收录机刻度盘上移动。
+- 音频仍为 180s 占位；验证：点击粒子键暂停/播放、±15s、±60s 正常；移动端布局正常。

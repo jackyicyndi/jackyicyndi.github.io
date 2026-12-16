@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ParticleBoombox from './boombox/ParticleBoombox'
+import ParticleKeys from './boombox/ParticleKeys'
 
 // 音频还没接入，先用占位时长让画面里的进度、±15s/±60s、播完自动暂停先能看
 const PLACEHOLDER_DURATION = 180
@@ -7,34 +8,6 @@ const PLACEHOLDER_DURATION = 180
 function formatTime(seconds: number) {
   const s = Math.max(0, Math.floor(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
-
-function SkipIcon({ dir }: { dir: 'back' | 'forward' }) {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path
-        d="M11 5 4 12l7 7V5Zm9 0-7 7 7 7V5Z"
-        fill="currentColor"
-        transform={dir === 'forward' ? 'translate(24 0) scale(-1 1)' : undefined}
-      />
-    </svg>
-  )
-}
-
-function PlayIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-      <path d="M8 5v14l11-7L8 5Z" fill="currentColor" />
-    </svg>
-  )
-}
-
-function PauseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-      <path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor" />
-    </svg>
-  )
 }
 
 interface PlayerOverlayProps {
@@ -108,6 +81,14 @@ export default function PlayerOverlay({ albumCover, title, onBack }: PlayerOverl
     setPlaying((v) => !v)
   }
 
+  const handleKey = (index: number) => {
+    if (index === 0) seek(timeRef.current - 60)
+    else if (index === 1) seek(timeRef.current - 15)
+    else if (index === 2) togglePlay()
+    else if (index === 3) seek(timeRef.current + 15)
+    else if (index === 4) seek(timeRef.current + 60)
+  }
+
   const pct = (time / PLACEHOLDER_DURATION) * 100
 
   return (
@@ -151,52 +132,7 @@ export default function PlayerOverlay({ albumCover, title, onBack }: PlayerOverl
           </div>
         </div>
 
-        <div className="player-buttons">
-          <button
-            type="button"
-            className="player-btn"
-            onClick={() => seek(timeRef.current - 60)}
-            aria-label="快退 60 秒"
-          >
-            <SkipIcon dir="back" />
-            <span>60s</span>
-          </button>
-          <button
-            type="button"
-            className="player-btn"
-            onClick={() => seek(timeRef.current - 15)}
-            aria-label="快退 15 秒"
-          >
-            <SkipIcon dir="back" />
-            <span>15s</span>
-          </button>
-          <button
-            type="button"
-            className="player-btn player-btn-play"
-            onClick={togglePlay}
-            aria-label={playing ? '暂停' : '播放'}
-          >
-            {playing ? <PauseIcon /> : <PlayIcon />}
-          </button>
-          <button
-            type="button"
-            className="player-btn"
-            onClick={() => seek(timeRef.current + 15)}
-            aria-label="快进 15 秒"
-          >
-            <SkipIcon dir="forward" />
-            <span>15s</span>
-          </button>
-          <button
-            type="button"
-            className="player-btn"
-            onClick={() => seek(timeRef.current + 60)}
-            aria-label="快进 60 秒"
-          >
-            <SkipIcon dir="forward" />
-            <span>60s</span>
-          </button>
-        </div>
+        <ParticleKeys playing={playing} onKey={handleKey} />
       </div>
     </div>
   )

@@ -1,0 +1,16 @@
+﻿import puppeteer from 'puppeteer-core'
+const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
+const b = await puppeteer.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: true, args: ['--no-sandbox', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'], defaultViewport: { width: 1440, height: 900 } })
+const p = await b.newPage()
+await p.goto('http://127.0.0.1:5173/?skipIntro=1&player=1', { waitUntil: 'domcontentloaded' })
+await new Promise((r) => setTimeout(r, 900))
+await p.evaluate(() => { const el = document.querySelector('.pages'); if (el) el.scrollTo({ top: el.clientHeight, behavior: 'instant' }) })
+await p.waitForSelector('.player-overlay', { timeout: 60000 })
+await new Promise((r) => setTimeout(r, 2600))
+const rect = await p.evaluate(() => { const els = [...document.querySelectorAll('.player-key-hit-btn')]; const r = els[4].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })
+console.log('key4 center', rect)
+await p.mouse.move(rect.x, rect.y)
+await p.mouse.down()
+await p.screenshot({ path: `${OUT}\\key-pressed.png` })
+await p.mouse.up()
+await b.close()
