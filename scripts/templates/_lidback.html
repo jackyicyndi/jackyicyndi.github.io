@@ -47,34 +47,83 @@
         width: 100%;
         height: 100%;
         border-radius: 3px;
-        background: linear-gradient(180deg, #f7f2e8 0%, #efe8da 60%, #e8e0cf 100%);
+        background: linear-gradient(180deg, #f8f3e9 0%, #f0e9db 60%, #e8e0cf 100%);
         overflow: hidden;
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
-        gap: 20px;
-        font-family: system-ui, -apple-system, 'Microsoft YaHei', sans-serif;
+        padding: 22px 18px 16px;
+        font-family: system-ui, -apple-system, 'Microsoft YaHei', 'PingFang SC', sans-serif;
       }
       .pic {
-        width: 150px;
-        height: 150px;
+        width: 132px;
+        height: 132px;
         border-radius: 3px;
         background-size: cover;
         background-position: center;
-        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.22);
+        flex: 0 0 auto;
       }
-      .title { font-size: 18px; font-weight: 700; letter-spacing: 0.18em; color: #4a3a2c; }
-      .sub { font-size: 10px; letter-spacing: 0.3em; color: rgba(74, 58, 44, 0.62); margin-top: -12px; }
-      .rule { width: 62%; height: 1px; background: rgba(74, 58, 44, 0.24); }
-      .sides {
+      .album-name {
+        margin-top: 10px;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.26em;
+        text-indent: 0.26em;
+        color: #4a3a2c;
+      }
+      .album-sub {
+        margin-top: 4px;
+        font-size: 9px;
+        letter-spacing: 0.3em;
+        text-indent: 0.3em;
+        color: rgba(74, 58, 44, 0.55);
+      }
+      .tracks {
+        width: 100%;
+        margin-top: 14px;
         display: flex;
-        gap: 46px;
-        font-size: 11px;
-        letter-spacing: 0.16em;
-        color: #6a5744;
+        gap: 18px;
+        justify-content: center;
       }
-      .sides span b { display: block; font-size: 15px; margin-bottom: 6px; color: #4a3a2c; }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 112px;
+      }
+      .tr {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        white-space: nowrap;
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        color: #4f3f2e;
+      }
+      .no {
+        flex: 0 0 auto;
+        width: 16px;
+        text-align: right;
+        font-size: 9.5px;
+        color: #b08a52;
+        font-variant-numeric: tabular-nums;
+      }
+      .foot {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 8.5px;
+        letter-spacing: 0.26em;
+        color: rgba(74, 58, 44, 0.5);
+      }
+      .foot::before, .foot::after {
+        content: '';
+        width: 42px;
+        height: 1px;
+        background: rgba(74, 58, 44, 0.22);
+      }
       .hinge {
         position: absolute;
         right: 15px;
@@ -91,13 +140,25 @@
       <div class="case">
         <div class="paper">
           <div class="pic"></div>
-          <div class="title">CYNDI WANG</div>
-          <div class="sub">FOREVER LOVE</div>
-          <div class="rule"></div>
-          <div class="sides">
-            <span><b>SIDE A</b>CYNDI LOVES YOU</span>
-            <span><b>SIDE B</b>LOVE IS EVERYTHING</span>
+          <div class="album-name">爱你</div>
+          <div class="album-sub">CYNDI WANG · 2004</div>
+          <div class="tracks">
+            <div class="col">
+              <div class="tr"><span class="no">01</span><span>爱你</span></div>
+              <div class="tr"><span class="no">02</span><span>月光</span></div>
+              <div class="tr"><span class="no">03</span><span>明天见</span></div>
+              <div class="tr"><span class="no">04</span><span>恋爱节奏</span></div>
+              <div class="tr"><span class="no">05</span><span>糖罐子</span></div>
+            </div>
+            <div class="col">
+              <div class="tr"><span class="no">06</span><span>爱的套餐</span></div>
+              <div class="tr"><span class="no">07</span><span>第一次爱的人</span></div>
+              <div class="tr"><span class="no">08</span><span>抱着你哭</span></div>
+              <div class="tr"><span class="no">09</span><span>心心相印</span></div>
+              <div class="tr"><span class="no">10</span><span>羽毛</span></div>
+            </div>
           </div>
+          <div class="foot">FOREVER LOVE</div>
         </div>
         <div class="hinge"></div>
       </div>

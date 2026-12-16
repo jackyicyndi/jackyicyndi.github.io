@@ -47,21 +47,21 @@ const ORB_FLARE_FRAGMENT = /* glsl */ `
     float kissR = length(kissP);
     float kissGlow = exp(-kissR * kissR * 82.0) + exp(-kissR * kissR * 24.0) * 0.16;
 
-    float rayStrength = uSteady * 0.58 + uSurge * 0.44;
+    float rayStrength = uSteady * 0.58 + uSurge * 0.22;
     vec3 whiteHot = vec3(1.42, 1.26, 0.92);
     vec3 champagneWhite = vec3(1.42, 1.12, 0.62);
     vec3 amber = vec3(1.34, 0.82, 0.34);
 
     vec3 col = whiteHot * (horizStreak * 1.0 + vertStreak * 0.72 + (diag1 + diag2) * 0.50) * rayStrength;
-    col += amber * rimHalo * (0.50 + 0.28 * uSurge);
-    col += champagneWhite * kissGlow * (uSurge * 0.34 + uSteady * 0.16);
+    col += amber * rimHalo * (0.50 + 0.12 * uSurge);
+    col += champagneWhite * kissGlow * (uSurge * 0.16 + uSteady * 0.14);
     float softGlow = exp(-r * r * 3.2) * 0.6 + exp(-r * r * 1.2) * 0.26;
-    col += champagneWhite * softGlow * (uSteady * 0.95 + uSurge * 0.6);
+    col += champagneWhite * softGlow * (uSteady * 0.95 + uSurge * 0.22);
 
     col = clamp(col, 0.0, 1.55);
     float alpha = clamp(
-      (rimHalo * 0.44 + kissGlow * (uSurge * 0.28 + uSteady * 0.14) +
-        softGlow * (uSteady * 0.3 + uSurge * 0.2) +
+      (rimHalo * 0.44 + kissGlow * (uSurge * 0.14 + uSteady * 0.14) +
+        softGlow * (uSteady * 0.3 + uSurge * 0.08) +
         (horizStreak * 0.80 + vertStreak * 0.54 + (diag1 + diag2) * 0.40) * rayStrength) * edgeFade,
       0.0,
       0.76
@@ -283,10 +283,10 @@ export function TopStar({ mode, introTimeRef }: TopStarProps) {
 
     if (flareRef.current && flareMatRef.current) {
       flareRef.current.quaternion.copy(state.camera.quaternion);
-      const flareScale = 20.0 + ignitionPeak * 5.0;
+      const flareScale = 18.0 + ignitionPeak * 1.5;
       flareRef.current.scale.setScalar(flareScale);
       flareMatRef.current.uniforms.uTime.value = elapsed;
-      flareMatRef.current.uniforms.uSurge.value = ignitionPeak * (1 - chaosRef.current);
+      flareMatRef.current.uniforms.uSurge.value = ignitionPeak * 0.35 * (1 - chaosRef.current);
       flareMatRef.current.uniforms.uSteady.value = steadyGlow;
     }
   });

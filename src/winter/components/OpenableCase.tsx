@@ -7,7 +7,7 @@ import { interactionState } from '../interactionState';
 const TRAY_URL = '/albums/tray.webp';
 const TAPE_URL = '/albums/tape-02.webp';
 const LID_BACK_URL = '/albums/lidback-02.webp';
-const TAPE_ASPECT = 560 / 365;
+const TAPE_ASPECT = 560 / 354;
 
 interface OpenableCaseProps {
   open: boolean;

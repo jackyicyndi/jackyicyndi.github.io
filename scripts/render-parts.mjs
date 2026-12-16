@@ -22,15 +22,19 @@ const copyTpl = (name) => {
 }
 
 const trayHref = copyTpl('_tray.html')
-await page.goto(`http://127.0.0.1:5173/${trayHref}`, { waitUntil: 'networkidle0' })
+await page.goto(`http://127.0.0.1:5173/${trayHref}`, { waitUntil: 'domcontentloaded' })
+await page.waitForSelector('.frame')
+await new Promise((r) => setTimeout(r, 400))
 let el = await page.$('.frame')
 await el.screenshot({ path: `${OUT}\\tray.png`, omitBackground: true })
 console.log('tray done')
 
 const tapeHref = copyTpl('_tape.html')
 for (const n of ['02']) {
-  await page.goto(`http://127.0.0.1:5173/${tapeHref}?album=${n}`, { waitUntil: 'networkidle0' })
-  el = await page.$('.frame')
+  await page.goto(`http://127.0.0.1:5173/${tapeHref}?album=${n}`, { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.tape')
+  await new Promise((r) => setTimeout(r, 400))
+  el = await page.$('.tape')
   await el.screenshot({ path: `${OUT}\\tape-${n}.png`, omitBackground: true })
   console.log('tape', n, 'done')
 }
