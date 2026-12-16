@@ -382,7 +382,7 @@ export function PhotoOrnaments({
       const chaosOrbitSpeed = ring === 0 ? 0.05 : -0.035;
 
       const isFeatured = i % 6 === 0;
-      const baseScale = (isFeatured ? 1.16 : 0.88 + rand() * 0.22) * 1.15;
+      const baseScale = (isFeatured ? 1.16 : 0.88 + rand() * 0.22) * 1.4;
       const borderColor =
         TREE_CONFIG.colors.borders[Math.floor(rand() * TREE_CONFIG.colors.borders.length)];
 
@@ -575,7 +575,7 @@ export function PhotoOrnaments({
         const maxHScale = (maxHFrac * visH) / Math.max(0.2, dims.borderH);
         const maxWScale = (maxWFrac * visW) / Math.max(0.2, dims.borderW);
         const enlargedScale = Math.min(areaScale, maxHScale, maxWScale);
-        cardGroup.scale.setScalar(MathUtils.lerp(baseScaleVal, enlargedScale * 0.74, selBlend));
+        cardGroup.scale.setScalar(MathUtils.lerp(baseScaleVal, enlargedScale * 0.62, selBlend));
       } else {
         cardGroup.position.copy(tmpBasePos);
         cardGroup.scale.setScalar(baseScaleVal);

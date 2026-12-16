@@ -83,7 +83,7 @@ export function OpenableCase({ open, width, height, frontTexture }: OpenableCase
   });
 
   const hingeX = width * 0.408;
-  const tapeW = width * 0.9;
+  const tapeW = width * 0.72;
   const tapeH = tapeW / TAPE_ASPECT;
 
   const pickLocal = (clientX: number, clientY: number): THREE.Vector3 | null => {
