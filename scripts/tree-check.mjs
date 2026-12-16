@@ -16,7 +16,8 @@ page.on('pageerror', (e) => console.log('PAGEERROR:', e.message))
 page.on('console', (m) => {
   if (m.type() === 'error') console.log('[error]', m.text().slice(0, 160))
 })
-await page.goto('http://127.0.0.1:5173/' + QUERY, { waitUntil: 'domcontentloaded' })
+const TARGET = QUERY.startsWith('http') ? QUERY : 'http://127.0.0.1:5173/' + QUERY
+await page.goto(TARGET, { waitUntil: 'domcontentloaded', timeout: 60000 })
 await new Promise((r) => setTimeout(r, 1200))
 await page.evaluate(() => {
   const el = document.querySelector('.pages')
