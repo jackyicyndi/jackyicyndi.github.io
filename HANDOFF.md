@@ -221,3 +221,15 @@ npm run preview    # 预览构建产物
   - 只在树页、且已有专辑开盒时生效；照片墙页不会被劫持。
 - 代码：`PhotoOrnaments` 新增 `openScaleRef` 与 wheel/touch 捏合监听，捏合倍率乘进开盒缩放；`WinterTree` / `PhotoOrnaments` 增加 `active` 传递。
 - 验证：`scripts/pinch-test.mjs` 中 Ctrl+wheel 3 次全部 `defaultPrevented`，页面 `visualViewport.scale` 和滚动位置保持不变，专辑明显放大；`audio-autoplay-test.mjs` 仍正常；tsc/build 通过。
+
+## 2026-12-17（九）磁带封面按人脸重裁；修复“只有上半部分能开盒”
+
+- 磁带封面重新裁剪为人脸优先：
+  - 06 Magic Cyndi、07 Red Cyndi 2008、08 美丽的日子、09 心电心、11 爱不爱、12 第10个王心凌、13 敢要敢不要、16 BITE BACK 重新定位，保证眼睛/脸进入画面；
+  - 06、12、16 原封面人物较小，做了适度放大；
+  - 01–05、10、14、15、17 原来看得到眼睛，裁剪基本保持；全部 17 张均重新渲染。
+  - 数据与脚本：`scripts/tape-crops.json`（每张 `[x, y, width]` 归一化裁剪）、`scripts/generate-tape-art.py`（生成 `public/albums/tapeart-NN.webp`）、`scripts/render-tapes.mjs`（重新渲染 `tape-NN.webp`）；`_tape.html` 改为使用 `tapeart-NN.webp`。
+- 修复点击 bug：`OpenableCase` 里的小磁带在闭合时虽 `visible=false`，但仍会参与 R3F 射线检测；它的 `onPointerDown` / `onClick` 之前会无条件 `stopPropagation()`，挡住盒子中下部的点击，导致“只有点上半部分能开盒”。
+  - 现在只有盒子打开时才拦截小磁带的 pointerdown / click，隐藏磁带的点击会冒泡到盒组；点击盒子有效区域都能开盒。
+- 验证：`tsc`、`npm run build` 通过；用临时调试属性对比修复前/后，修复前部分中心点无法选中，修复后可以；调试代码测试后已移除。
+- 预览图（不随仓库提交）：聊天里发送的 `tapes-compare.png` / `tapes-new.png`。

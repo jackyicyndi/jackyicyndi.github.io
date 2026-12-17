@@ -114,9 +114,9 @@ export function OpenableCase({
   };
 
   const handleTapeDown = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
     const tape = tapeRef.current;
     if (!open || openRef.current < 0.5 || !tape) return;
+    e.stopPropagation();
     const local = pickLocal(e.clientX, e.clientY);
     if (!local) return;
     const grabX = tape.position.x - local.x;
@@ -196,7 +196,11 @@ export function OpenableCase({
           scale={[tapeW, tapeH, 1]}
           visible={false}
           onPointerDown={handleTapeDown}
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            // 盒子没打开时，铜带是隐藏的；不要让它挡住盒子的点击
+            if (!open) return;
+            e.stopPropagation();
+          }}
           onPointerOver={(e) => {
             if (!open) return;
             e.stopPropagation();
