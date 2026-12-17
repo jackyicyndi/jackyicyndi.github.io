@@ -209,3 +209,15 @@ npm run preview    # 预览构建产物
   - `OpenableCase` 新增 `albumIndex`，按专辑加载对应的 tape/lidback；`PhotoOrnaments` 不再只特殊处理 02：17 个盒子都能开、都能拖动盒体，开盒放大系数统一 0.72。
   - **播放器暂时只有 02《爱你》的音频**：只有 02 的磁带拖进收录机会进播放器；其他专辑的盒子可以开、磁带可以拖，但拖到收录机暂时不跳转（等它们的音频接入）。
 - 验证：本地 tsc/build 通过；树上 17 个挂饰正常；`?openCard=2`（Honey）与 `?openCard=14`（My!Cyndi! 21 首）开盒/内页/磁带正常；《爱你》真实音频流程 re-tested 仍能自动播放。
+
+## 2026-12-17（八）开盒默认放大 + 捏合缩放（页面不动）
+
+- 开盒默认放大系数从 `0.72` 调到 `0.82`（整体约大 14%）。
+- 开盒后支持调整「专辑 + 磁带 + 内页」的大小：
+  - 触控板捏合 / Ctrl+滚轮（Chrome、Edge）缩放；
+  - 双指触摸捏合（移动端/触屏）缩放；
+  - 缩放范围 `0.6`–`1.5` 倍，切换/关闭盒子后重置为 1；
+  - 缩放期间阻止页面原生缩放和滚动，并临时锁住 OrbitControls（相机与树的自动旋转暂停），最后一次滚轮后约 300ms 恢复；
+  - 只在树页、且已有专辑开盒时生效；照片墙页不会被劫持。
+- 代码：`PhotoOrnaments` 新增 `openScaleRef` 与 wheel/touch 捏合监听，捏合倍率乘进开盒缩放；`WinterTree` / `PhotoOrnaments` 增加 `active` 传递。
+- 验证：`scripts/pinch-test.mjs` 中 Ctrl+wheel 3 次全部 `defaultPrevented`，页面 `visualViewport.scale` 和滚动位置保持不变，专辑明显放大；`audio-autoplay-test.mjs` 仍正常；tsc/build 通过。

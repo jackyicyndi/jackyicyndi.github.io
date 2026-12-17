@@ -209,6 +209,7 @@ interface PhotoOrnamentsProps {
   introTimeRef: MutableRefObject<number>;
   mediaItems: MediaItem[];
   lazyVideos?: boolean;
+  active?: boolean;
   selectedCardIndex: number | null;
   onSelectCard: (idx: number | null) => void;
   onTapeDragMove?: (clientX: number, clientY: number, albumIndex: number) => void;
@@ -234,12 +235,15 @@ const tmpBasePos = new THREE.Vector3();
 const tmpEnlargedPos = new THREE.Vector3();
 const viewForward = new THREE.Vector3();
 const viewUp = new THREE.Vector3();
+const PINCH_MIN_SCALE = 0.6;
+const PINCH_MAX_SCALE = 1.5;
 
 export function PhotoOrnaments({
   mode,
   introTimeRef,
   mediaItems,
   lazyVideos = false,
+  active = true,
   selectedCardIndex,
   onSelectCard,
   onTapeDragMove,
@@ -272,16 +276,114 @@ export function PhotoOrnaments({
   const size = useThree((s) => s.size);
   const boxDragRef = useRef({ x: 0, y: 0 });
   const boxCleanupRef = useRef<(() => void) | null>(null);
+  // 开盒状态下用双指 / 触控板捏合调整这张专辑（含盒内磁带）的大小
+  const openScaleRef = useRef(1);
 
   // 关闭/切换选中卡片时，把被拖动过的盒子归位并解锁相机
   useEffect(() => {
     boxDragRef.current.x = 0;
     boxDragRef.current.y = 0;
+    openScaleRef.current = 1;
     if (boxCleanupRef.current) {
       boxCleanupRef.current();
       boxCleanupRef.current = null;
     }
   }, [selectedCardIndex]);
+
+  // 开盒时：Ctrl+滚轮（触控板捏合）或双指捏合只缩放专辑，不缩放/滚动页面，也不让相机移动
+  useEffect(() => {
+    if (!active || mode !== 'FORMED' || selectedCardIndex === null || hideSelected) return;
+
+    const clampScale = (value: number) =>
+      Math.min(PINCH_MAX_SCALE, Math.max(PINCH_MIN_SCALE, value));
+
+    let wheelTimer: number | null = null;
+    let wheelLockHeld = false;
+    let wheelWasLocked = false;
+
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openScaleRef.current = clampScale(openScaleRef.current * Math.exp(-e.deltaY * 0.002));
+      if (!wheelLockHeld) {
+        wheelWasLocked = interactionState.lockOrbit;
+        interactionState.lockOrbit = true;
+        wheelLockHeld = true;
+      }
+      if (wheelTimer !== null) window.clearTimeout(wheelTimer);
+      wheelTimer = window.setTimeout(() => {
+        wheelTimer = null;
+        if (wheelLockHeld) {
+          if (!wheelWasLocked) interactionState.lockOrbit = false;
+          wheelLockHeld = false;
+        }
+      }, 300);
+    };
+
+    let touchStart: { distance: number; scale: number } | null = null;
+    let touchLockHeld = false;
+    let touchWasLocked = false;
+
+    const touchDistance = (touches: TouchList) => {
+      const a = touches[0];
+      const b = touches[1];
+      return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    };
+    const acquireTouchLock = () => {
+      if (touchLockHeld) return;
+      touchWasLocked = interactionState.lockOrbit;
+      interactionState.lockOrbit = true;
+      touchLockHeld = true;
+    };
+    const releaseTouchLock = () => {
+      touchStart = null;
+      if (touchLockHeld) {
+        if (!touchWasLocked) interactionState.lockOrbit = false;
+        touchLockHeld = false;
+      }
+    };
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length < 2) return;
+      e.preventDefault();
+      e.stopPropagation();
+      touchStart = { distance: touchDistance(e.touches), scale: openScaleRef.current };
+      acquireTouchLock();
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length < 2) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!touchStart) {
+        touchStart = { distance: touchDistance(e.touches), scale: openScaleRef.current };
+        acquireTouchLock();
+      }
+      const dist = touchDistance(e.touches);
+      if (touchStart && touchStart.distance > 0.001) {
+        openScaleRef.current = clampScale(touchStart.scale * (dist / touchStart.distance));
+      }
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) releaseTouchLock();
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: false, capture: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+    window.addEventListener('touchend', onTouchEnd, { capture: true });
+    window.addEventListener('touchcancel', onTouchEnd, { capture: true });
+
+    return () => {
+      window.removeEventListener('wheel', onWheel, { capture: true });
+      window.removeEventListener('touchstart', onTouchStart, { capture: true });
+      window.removeEventListener('touchmove', onTouchMove, { capture: true });
+      window.removeEventListener('touchend', onTouchEnd, { capture: true });
+      window.removeEventListener('touchcancel', onTouchEnd, { capture: true });
+      if (wheelTimer !== null) window.clearTimeout(wheelTimer);
+      if (wheelLockHeld && !wheelWasLocked) interactionState.lockOrbit = false;
+      if (touchLockHeld && !touchWasLocked) interactionState.lockOrbit = false;
+    };
+  }, [active, mode, selectedCardIndex, hideSelected]);
 
   useEffect(() => {
     if (!lazyVideos || selectedCardIndex === null || entries.length === 0) {
@@ -576,8 +678,11 @@ export function PhotoOrnaments({
         tmpEnlargedPos.addScaledVector(viewUp, visH * 0.03);
         cardGroup.position.lerpVectors(tmpBasePos, tmpEnlargedPos, selBlend);
         // 专辑盒开盒后稍微放大一点
-        const enlargeFactor = 0.72;
-        cardGroup.scale.setScalar(MathUtils.lerp(baseScaleVal, enlargedScale * enlargeFactor, selBlend));
+        const enlargeFactor = 0.82;
+        const pinchScale = i === selectedCardIndex ? openScaleRef.current : 1;
+        cardGroup.scale.setScalar(
+          MathUtils.lerp(baseScaleVal, enlargedScale * enlargeFactor * pinchScale, selBlend)
+        );
       } else {
         cardGroup.position.copy(tmpBasePos);
         cardGroup.scale.setScalar(baseScaleVal);

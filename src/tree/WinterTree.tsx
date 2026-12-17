@@ -31,6 +31,7 @@ type Props = {
 const ALBUM_02_COVER = '/albums/02.webp'
 
 interface SceneProps {
+  active: boolean
   mode: TreeMode
   quality: ResolvedQuality
   introTimeRef: React.MutableRefObject<number>
@@ -45,6 +46,7 @@ interface SceneProps {
 // 场景完全按参考仓库 Warm Winter Christmas Tree 的 App 场景搭建：
 // 只有 3D 树本身（去掉手势识别、背景视频、上传面板和其它附加功能）
 function ChristmasExperience({
+  active,
   mode,
   quality,
   introTimeRef,
@@ -101,6 +103,7 @@ function ChristmasExperience({
         <TreeBaseGifts mode={mode} introTimeRef={introTimeRef} />
         <PhotoOrnaments
           mode={mode}
+          active={active}
           introTimeRef={introTimeRef}
           mediaItems={defaultMediaItems}
           lazyVideos={quality === 'smooth'}
@@ -280,6 +283,7 @@ export default function WinterTree({ active }: Props) {
         }}
       >
         <ChristmasExperience
+          active={active}
           mode={mode}
           quality={quality}
           introTimeRef={introTimeRef}
