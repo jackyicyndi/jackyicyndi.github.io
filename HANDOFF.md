@@ -178,3 +178,19 @@ npm run preview    # 预览构建产物
 - **开盒放大**：`PhotoOrnaments` 中 02 号盒开盒后的放大系数 0.62 → 0.72（其他点击放大的照片仍 0.62）。
 - 测试：`player-tracks-test.mjs`（下一首/上一首、自动下一首、末首播完自动暂停）、`transition-back-test.mjs`（转场+返回重置）、高帧率暗闪回归（297 帧 0 暗帧）；tsc/build 通过。
 - 音频仍未接入，进度/时长仍为占位模拟。
+
+## 2026-12-17（六）《爱你》专辑接入真实音频
+
+- 从 `E:\Desktop\歌曲\愛你` 复制 10 首 QQ 音乐导出的 V0 MP3 到 `public/audio/02/01.mp3` … `10.mp3`，共 83.6MB。
+  - 顺序按文件夹里的屏幕截图：爱你、月光、明天见、恋爱节奏、糖罐子、爱的套餐、第一次爱的人、抱着你哭、心心相印、羽毛。
+  - 文件原名为 `王心凌 - <歌名> (V0).mp3`，复制时按顺序重命名为 01–10。
+- `src/tree/tracks.ts`：每首增加 `src`，`duration` 按实际音频时长填写。
+- `PlayerOverlay` 改成真实 HTMLAudioElement 播放（替换原来的占位计时器）：
+  - `loadedmetadata` 校准真实时长，rAF 平滑同步进度；进度条、±15s、上一首/下一首全部真实操作音频；
+  - 一首播完由 `ended` 自动下一首；最后一首播完停在结尾并自动暂停；切歌时若正在播放则自动续播，暂停状态保持暂停；
+  - 切歌 effect 里 `play().catch` 忽略 `AbortError`，避免 React StrictMode 初次双 effect 把 playing 状态误设为 false；
+  - 播放器卸载时 pause + 移除 src + load，保证返回后音频停止；
+  - 自动播放：播放器界面（散开结束、聚拢开始）挂载时 `audio.play()`；实测在真实拖动松手流程、普通 Chrome（未加 autoplay 参数）下可以自动播放，若被浏览器策略拦截则按播放键即可。
+  - 调试属性：`.player-overlay[data-track][data-playing]`。
+- 新增测试脚本：`audio-playback-test.mjs`（允许自动播放，验证暂停、±15s、上一首/下一首、自动下一首、最后一首播完自动暂停）、`audio-autoplay-test.mjs`（真实拖动流程、不加自动播放参数）、`audio-durations-test.mjs`（读取实际曲目时长）。
+- 其他专辑当前还没有音频；站点仍只有 02《爱你》可开盒。

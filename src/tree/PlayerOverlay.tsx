@@ -4,6 +4,7 @@ import ParticleKeys from './boombox/ParticleKeys'
 import { LOVE_ALBUM_TRACKS } from './tracks'
 
 const FORMED = () => 1
+const TRACK_COUNT = LOVE_ALBUM_TRACKS.length
 
 function formatTime(seconds: number) {
   const s = Math.max(0, Math.floor(seconds))
@@ -20,40 +21,86 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
   const [playing, setPlaying] = useState(true)
   const [time, setTime] = useState(0)
   const [trackIndex, setTrackIndex] = useState(0)
-  const timeRef = useRef(0)
-  const rafRef = useRef(0)
-  const lastRef = useRef(0)
+  const [duration, setDuration] = useState(LOVE_ALBUM_TRACKS[0].duration)
+  const audioRef = useRef<HTMLAudioElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const track = LOVE_ALBUM_TRACKS[trackIndex]
-  const duration = track.duration
+  const trackIndexRef = useRef(trackIndex)
+  trackIndexRef.current = trackIndex
+  const playingRef = useRef(playing)
+  playingRef.current = playing
+  const durationRef = useRef(duration)
+  durationRef.current = duration
 
-  // 音频还没接入：用占位时长模拟推进。一首播完自动下一首，整张播完自动暂停。
+  // 音频事件：元数据校准时长；一首播完自动下一首；整张最后一首播完自动暂停
   useEffect(() => {
-    if (!playing) return
-    lastRef.current = performance.now()
-    const tick = (now: number) => {
-      const dt = (now - lastRef.current) / 1000
-      lastRef.current = now
-      const next = timeRef.current + dt
-      if (next >= duration) {
-        if (trackIndex < LOVE_ALBUM_TRACKS.length - 1) {
-          timeRef.current = 0
-          setTime(0)
-          setTrackIndex(trackIndex + 1)
-          return
-        }
-        timeRef.current = duration
-        setTime(duration)
-        setPlaying(false)
-        return
+    const audio = audioRef.current
+    if (!audio) return
+
+    const onLoadedMetadata = () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setDuration(audio.duration)
       }
-      timeRef.current = next
-      setTime(next)
-      rafRef.current = requestAnimationFrame(tick)
     }
-    rafRef.current = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafRef.current)
-  }, [playing, trackIndex, duration])
+    const onEnded = () => {
+      const i = trackIndexRef.current
+      if (i < TRACK_COUNT - 1) {
+        setTrackIndex(i + 1)
+        setPlaying(true)
+      } else {
+        setTime(durationRef.current)
+        setPlaying(false)
+      }
+    }
+    const onError = () => setPlaying(false)
+
+    audio.addEventListener('loadedmetadata', onLoadedMetadata)
+    audio.addEventListener('ended', onEnded)
+    audio.addEventListener('error', onError)
+    return () => {
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata)
+      audio.removeEventListener('ended', onEnded)
+      audio.removeEventListener('error', onError)
+    }
+  }, [])
+
+  // 切换曲目：换源、归零；如果处于播放状态就自动播放新曲
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    let cancelled = false
+    const track = LOVE_ALBUM_TRACKS[trackIndex]
+    setTime(0)
+    setDuration(track.duration)
+    audio.src = track.src
+    audio.load()
+    if (playingRef.current) {
+      const p = audio.play()
+      if (p) {
+        p.catch((err: unknown) => {
+          if (cancelled) return
+          if (err instanceof DOMException && err.name === 'AbortError') return
+          setPlaying(false)
+        })
+      }
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [trackIndex])
+
+  // 播放时平滑刷新进度
+  useEffect(() => {
+    let raf = 0
+    const tick = () => {
+      const audio = audioRef.current
+      if (audio && !audio.paused) {
+        setTime(audio.currentTime)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [])
 
   useEffect(() => {
     const el = rootRef.current
@@ -61,6 +108,17 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
     const onWheel = (e: WheelEvent) => e.preventDefault()
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
+  // 离开播放器界面时停止并释放音频
+  useEffect(() => {
+    const audio = audioRef.current
+    return () => {
+      if (!audio) return
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+    }
   }, [])
 
   useEffect(() => {
@@ -72,32 +130,45 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
   }, [onBack])
 
   const seek = (seconds: number) => {
-    const next = Math.max(0, Math.min(duration, seconds))
-    timeRef.current = next
+    const audio = audioRef.current
+    const max = durationRef.current > 0 ? durationRef.current : 0
+    const next = Math.max(0, Math.min(max, seconds))
+    if (audio) audio.currentTime = next
     setTime(next)
   }
 
   const togglePlay = () => {
-    if (!playing && timeRef.current >= duration - 0.05) {
-      timeRef.current = 0
-      setTime(0)
+    const audio = audioRef.current
+    if (!audio) return
+    if (playing) {
+      audio.pause()
+      setPlaying(false)
+    } else {
+      if (durationRef.current > 0 && audio.currentTime >= durationRef.current - 0.05) {
+        audio.currentTime = 0
+        setTime(0)
+      }
+      setPlaying(true)
+      audio.play().catch(() => setPlaying(false))
     }
-    setPlaying((v) => !v)
   }
 
   const selectTrack = (index: number) => {
-    const count = LOVE_ALBUM_TRACKS.length
-    const next = ((index % count) + count) % count
-    timeRef.current = 0
-    setTime(0)
+    const next = ((index % TRACK_COUNT) + TRACK_COUNT) % TRACK_COUNT
+    if (next === trackIndexRef.current) {
+      const audio = audioRef.current
+      if (audio) audio.currentTime = 0
+      setTime(0)
+      return
+    }
     setTrackIndex(next)
   }
 
   const handleKey = (index: number) => {
     if (index === 0) selectTrack(trackIndex - 1)
-    else if (index === 1) seek(timeRef.current - 15)
+    else if (index === 1) seek(time - 15)
     else if (index === 2) togglePlay()
-    else if (index === 3) seek(timeRef.current + 15)
+    else if (index === 3) seek(time + 15)
     else if (index === 4) selectTrack(trackIndex + 1)
   }
 
@@ -129,9 +200,9 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
             className="player-progress"
             type="range"
             min={0}
-            max={duration}
+            max={duration > 0 ? duration : 1}
             step={0.1}
-            value={time}
+            value={Math.min(time, duration > 0 ? duration : 1)}
             aria-label="播放进度"
             onChange={(e) => seek(Number(e.target.value))}
             style={{
@@ -146,6 +217,8 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
 
         <ParticleKeys playing={playing} onKey={handleKey} />
       </div>
+
+      <audio ref={audioRef} preload="auto" />
     </div>
   )
 }
