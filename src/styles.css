@@ -425,6 +425,31 @@ a {
   color: #fff;
 }
 
+.player-deck {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.player-volume {
+  position: absolute;
+  top: 50%;
+  right: clamp(20px, 4vw, 64px);
+  width: clamp(62px, 6.5vw, 86px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 0.5s ease 0.15s;
+}
+
+.player-overlay.is-ready .player-volume {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .player-stage {
   width: min(820px, 86vw, 74vh);
   aspect-ratio: 1.12 / 0.88;
@@ -440,6 +465,242 @@ a {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* 实物风格音量推子（DJ 台竖向 fader） */
+.vol-fader {
+  --cap-h: 22px;
+  --cap-half: 11px;
+  display: block;
+  width: 100%;
+  height: clamp(176px, 26vh, 244px);
+  border-radius: clamp(9px, 1vw, 14px);
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ns-resize;
+}
+
+.vol-fader.is-disabled {
+  cursor: default;
+}
+
+.vol-fader:focus-visible {
+  outline: 1px solid rgba(255, 198, 128, 0.78);
+  outline-offset: 3px;
+}
+
+.vol-fader-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 9px 0 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: inherit;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent 28%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #2b2d34 0%, #17191f 46%, #0c0d11 100%);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.85);
+}
+
+.vol-fader-plate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.28));
+  pointer-events: none;
+}
+
+.vol-fader-screw {
+  position: absolute;
+  z-index: 4;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  opacity: 0.75;
+  background: radial-gradient(circle at 35% 30%, #d6dae2, #565b67 58%, #0e1014 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.vol-fader-screw.tl { top: 6px; left: 6px; }
+.vol-fader-screw.tr { top: 6px; right: 6px; }
+.vol-fader-screw.bl { bottom: 6px; left: 6px; }
+.vol-fader-screw.br { bottom: 6px; right: 6px; }
+
+.vol-fader-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 16px;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+  color: rgba(230, 237, 250, 0.72);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+}
+
+.vol-fader-led {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffb45c;
+}
+
+.vol-fader-track {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  margin: 4px 0;
+}
+
+.vol-fader-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vol-fader-tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.vol-fader-tick::before,
+.vol-fader-tick::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 1px;
+  background: rgba(235, 240, 255, 0.36);
+}
+
+.vol-fader-tick::before { left: 4px; }
+.vol-fader-tick::after { right: 4px; }
+
+.vol-fader-tick.is-major::before,
+.vol-fader-tick.is-major::after {
+  width: 12px;
+  background: rgba(255, 250, 238, 0.72);
+}
+
+.vol-fader-slot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 11px;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: linear-gradient(90deg, #040507, #17191e 46%, #090a0e 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.11),
+    inset 0 3px 7px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.vol-fader-fill {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  left: 3px;
+  border-radius: 2px;
+  opacity: 0.9;
+  background: linear-gradient(to top, rgba(255, 176, 86, 0.92), rgba(255, 215, 150, 0.22));
+  box-shadow: 0 0 12px rgba(255, 165, 75, 0.55);
+}
+
+.vol-fader-travel {
+  position: absolute;
+  top: var(--cap-half);
+  right: 0;
+  bottom: var(--cap-half);
+  left: 0;
+  pointer-events: none;
+}
+
+.vol-fader-cap {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  width: 70%;
+  height: var(--cap-h);
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: linear-gradient(180deg, #565962 0%, #26282e 18%, #0d0e11 60%, #202228 100%);
+  box-shadow:
+    0 6px 12px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.75);
+  transition: top 0.08s linear, box-shadow 0.15s ease;
+}
+
+.vol-fader-cap::before {
+  content: '';
+  position: absolute;
+  inset: 3px 6px;
+  border-radius: 3px;
+  opacity: 0.5;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 3px);
+}
+
+.vol-fader-cap-line {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 7%;
+  left: 7%;
+  height: 3px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #aeb3bd, #ffffff 50%, #aeb3bd);
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.25);
+}
+
+.vol-fader.is-dragging .vol-fader-cap {
+  transition: none;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.8),
+    0 0 18px rgba(255, 170, 80, 0.25);
+}
+
+.vol-fader-foot {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: 14px;
+}
+
+.vol-fader-readout {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 196, 128, 0.85);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 8px rgba(255, 160, 70, 0.35);
 }
 
 .player-controls {
@@ -579,5 +840,25 @@ a {
 
   .player-keys {
     width: min(430px, 76vw);
+  }
+}
+
+/* 竖屏窄屏时把音量推子放到唱机下方，不和唱机重叠 */
+@media (max-aspect-ratio: 1 / 1) and (max-width: 1100px) {
+  .player-deck {
+    flex-direction: column;
+    gap: clamp(8px, 1.2vh, 14px);
+  }
+
+  .player-volume {
+    position: static;
+    width: clamp(64px, 16vw, 84px);
+    transform: none;
+  }
+
+  .player-volume .vol-fader {
+    --cap-h: 18px;
+    --cap-half: 9px;
+    height: clamp(120px, 22vh, 210px);
   }
 }

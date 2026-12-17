@@ -233,3 +233,17 @@ npm run preview    # 预览构建产物
   - 现在只有盒子打开时才拦截小磁带的 pointerdown / click，隐藏磁带的点击会冒泡到盒组；点击盒子有效区域都能开盒。
 - 验证：`tsc`、`npm run build` 通过；用临时调试属性对比修复前/后，修复前部分中心点无法选中，修复后可以；调试代码测试后已移除。
 - 预览图（不随仓库提交）：聊天里发送的 `tapes-compare.png` / `tapes-new.png`。
+
+## 2026-12-18（十）播放器增加实物风格音量推子
+
+- `PlayerOverlay` 新增音量状态（默认 100%），实时写入 `audio.volume`；切歌保持当前音量，离开播放器时音频照常释放。
+- 新增 `src/tree/VolumeFader.tsx`：DJ 台风格竖向推子
+  - 深色金属面板、四颗螺丝、`VOL` 标签 + 琥珀 LED、左右刻度、竖向凹槽、黑色推子帽（白色中线）、琥珀进度条和数值读数；
+  - 支持鼠标/触控按住拖动、点击轨道定位；支持键盘 ↑/↓、←/→、PageUp/PageDown、Home/End；
+  - 带 `role="slider"`、`aria-valuenow`、`aria-valuetext`，获得焦点时显示描边。
+- 布局：
+  - 桌面：推子固定在唱机右侧，和唱机垂直居中对齐；
+  - 竖屏窄屏（宽高比 ≤ 1 且宽 ≤ 1100px）：自动移到唱机下方，避免遮挡唱机；
+  - 播放器 ready 前推子不可见/不可操作（`disabled` + 父容器 `pointer-events: none`）。
+- 新增测试脚本：`volume-test.mjs`（拖动/点击/键盘验证 audio.volume 与 aria 数值）、`volume-responsive-check.mjs`（390×844、1024×768、667×375 三种尺寸无重叠）、`player-layout-check.mjs`（推子与唱机中心对齐检查）。
+- 验证：tsc/build 通过；拖动到 25% 高度时 audio.volume=0.75；拖到底部约 0；Home/End/ArrowUp/PageDown 行为正确；手机竖屏推子在唱机下方，不重叠。

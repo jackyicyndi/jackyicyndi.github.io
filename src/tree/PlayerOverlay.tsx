@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import ParticleBoombox from './boombox/ParticleBoombox'
 import ParticleKeys from './boombox/ParticleKeys'
 import { LOVE_ALBUM_TRACKS } from './tracks'
+import VolumeFader from './VolumeFader'
 
 const FORMED = () => 1
 const TRACK_COUNT = LOVE_ALBUM_TRACKS.length
@@ -22,6 +23,7 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
   const [time, setTime] = useState(0)
   const [trackIndex, setTrackIndex] = useState(0)
   const [duration, setDuration] = useState(LOVE_ALBUM_TRACKS[0].duration)
+  const [volume, setVolume] = useState(1)
   const audioRef = useRef<HTMLAudioElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const trackIndexRef = useRef(trackIndex)
@@ -101,6 +103,12 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [])
+
+  // 音量推子 → 实际音频音量
+  useEffect(() => {
+    const audio = audioRef.current
+    if (audio) audio.volume = volume
+  }, [volume])
 
   useEffect(() => {
     const el = rootRef.current
@@ -185,13 +193,18 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
         ← 返回
       </button>
 
-      <div className="player-stage">
-        <ParticleBoombox
-          className="player-boombox-canvas"
-          getProgress={FORMED}
-          albumCover={albumCover}
-          value={duration > 0 ? time / duration : 0}
-        />
+      <div className="player-deck">
+        <div className="player-stage">
+          <ParticleBoombox
+            className="player-boombox-canvas"
+            getProgress={FORMED}
+            albumCover={albumCover}
+            value={duration > 0 ? time / duration : 0}
+          />
+        </div>
+        <div className="player-volume">
+          <VolumeFader value={volume} onChange={setVolume} disabled={!ready} />
+        </div>
       </div>
 
       <div className="player-controls">
