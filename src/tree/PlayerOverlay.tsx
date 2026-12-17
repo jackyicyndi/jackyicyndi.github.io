@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import ParticleBoombox from './boombox/ParticleBoombox'
 import ParticleKeys from './boombox/ParticleKeys'
 import ParticleFader from './boombox/ParticleFader'
+import ParticleProgress from './boombox/ParticleProgress'
 import { LOVE_ALBUM_TRACKS } from './tracks'
 
 const FORMED = () => 1
@@ -180,8 +181,6 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
     else if (index === 4) selectTrack(trackIndex + 1)
   }
 
-  const pct = duration > 0 ? (time / duration) * 100 : 0
-
   return (
     <div
       className={`player-overlay${ready ? ' is-ready' : ''}`}
@@ -204,19 +203,20 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
 
       <div className="player-controls">
         <div className="player-progress-wrap">
-          <input
-            className="player-progress"
-            type="range"
-            min={0}
-            max={duration > 0 ? duration : 1}
-            step={0.1}
-            value={Math.min(time, duration > 0 ? duration : 1)}
-            aria-label="播放进度"
-            onChange={(e) => seek(Number(e.target.value))}
-            style={{
-              background: `linear-gradient(to right, #ffb45c ${pct}%, rgba(0,0,0,0.55) ${pct}%)`,
-            }}
-          />
+          <div className="player-progress-surface">
+            <ParticleProgress progress={duration > 0 ? time / duration : 0} />
+            <input
+              className="player-progress"
+              type="range"
+              min={0}
+              max={duration > 0 ? duration : 1}
+              step={0.1}
+              value={Math.min(time, duration > 0 ? duration : 1)}
+              aria-label="播放进度"
+              aria-valuetext={`${formatTime(time)} / ${formatTime(duration)}`}
+              onChange={(e) => seek(Number(e.target.value))}
+            />
+          </div>
           <div className="player-times">
             <span>{formatTime(time)}</span>
             <span>{formatTime(duration)}</span>

@@ -258,3 +258,13 @@ npm run preview    # 预览构建产物
 - 布局：和 5 个粒子按键放进同一个 `.player-button-row`，在按键右边并排；桌面推子 82×164，窄屏自适应，矮横屏 46×92 防止溢出；`ready` 之前不可操作。
 - `PlayerOverlay` 保留音量状态并实时设置 `audio.volume`；默认 100%，切歌保持不变。
 - 验证：`particle-fader-test.mjs`（布局、点击 25% → 0.75、拖到底、End/PageDown/Home）、`particle-fader-responsive.mjs`（390×844、1024×768、667×375 无溢出）、tsc/build、完整拖动进播放器+音频自动播放流程均通过。
+
+## 2026-12-18（十二）播放进度条改为粒子风格
+
+- 新增 `src/tree/boombox/ParticleProgress.tsx`：
+  - 横向粒子轨道（银蓝粒子）、琥珀色已播放段、轨道周围细尘粒子、慢速闪烁；
+  - 白色竖向发光粒子拖拽头 + 琥珀侧光，随播放进度平滑移动；
+  - 和粒子推子、5 个粒子按键共用同一套点阵发光语言。
+- `PlayerOverlay` 进度条改为 `<ParticleProgress progress={…} />` + 透明原生 `<input type="range">` 交互层，保留点击/拖动、键盘焦点和 `aria-valuetext`（时间 / 总时长）；去掉了原金属滑块的 CSS。
+- CSS：`.player-progress-surface` 24px 高、输入层透明铺满；焦点只在键盘 `:focus-visible` 时显示虚线；为适配进度条增加的 6px 高度，矮横屏推子进一步压到 43×86。
+- 验证：`particle-progress-test.mjs` 中点击 25% → 约 25% 时长，拖到 75% → 约 75% 时长；桌面/1024×768/667×375/手机 390×844 布局均无溢出；tsc/build、从树上拖磁带进入播放器与自动播放流程均通过。
