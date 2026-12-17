@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import ParticleBoombox from './boombox/ParticleBoombox'
 import ParticleKeys from './boombox/ParticleKeys'
+import { LOVE_ALBUM_TRACKS } from './tracks'
 
-// 音频还没接入，先用占位时长让画面里的进度、±15s/±60s、播完自动暂停先能看
-const PLACEHOLDER_DURATION = 180
 const FORMED = () => 1
 
 function formatTime(seconds: number) {
@@ -20,29 +19,41 @@ interface PlayerOverlayProps {
 export default function PlayerOverlay({ albumCover, onBack, ready = true }: PlayerOverlayProps) {
   const [playing, setPlaying] = useState(true)
   const [time, setTime] = useState(0)
+  const [trackIndex, setTrackIndex] = useState(0)
   const timeRef = useRef(0)
   const rafRef = useRef(0)
   const lastRef = useRef(0)
   const rootRef = useRef<HTMLDivElement>(null)
+  const track = LOVE_ALBUM_TRACKS[trackIndex]
+  const duration = track.duration
 
+  // 音频还没接入：用占位时长模拟推进。一首播完自动下一首，整张播完自动暂停。
   useEffect(() => {
     if (!playing) return
     lastRef.current = performance.now()
     const tick = (now: number) => {
       const dt = (now - lastRef.current) / 1000
       lastRef.current = now
-      const next = Math.min(PLACEHOLDER_DURATION, timeRef.current + dt)
-      timeRef.current = next
-      setTime(next)
-      if (next >= PLACEHOLDER_DURATION) {
+      const next = timeRef.current + dt
+      if (next >= duration) {
+        if (trackIndex < LOVE_ALBUM_TRACKS.length - 1) {
+          timeRef.current = 0
+          setTime(0)
+          setTrackIndex(trackIndex + 1)
+          return
+        }
+        timeRef.current = duration
+        setTime(duration)
         setPlaying(false)
         return
       }
+      timeRef.current = next
+      setTime(next)
       rafRef.current = requestAnimationFrame(tick)
     }
     rafRef.current = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafRef.current)
-  }, [playing])
+  }, [playing, trackIndex, duration])
 
   useEffect(() => {
     const el = rootRef.current
@@ -61,31 +72,44 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
   }, [onBack])
 
   const seek = (seconds: number) => {
-    const next = Math.max(0, Math.min(PLACEHOLDER_DURATION, seconds))
+    const next = Math.max(0, Math.min(duration, seconds))
     timeRef.current = next
     setTime(next)
   }
 
   const togglePlay = () => {
-    if (!playing && timeRef.current >= PLACEHOLDER_DURATION - 0.05) {
+    if (!playing && timeRef.current >= duration - 0.05) {
       timeRef.current = 0
       setTime(0)
     }
     setPlaying((v) => !v)
   }
 
+  const selectTrack = (index: number) => {
+    const count = LOVE_ALBUM_TRACKS.length
+    const next = ((index % count) + count) % count
+    timeRef.current = 0
+    setTime(0)
+    setTrackIndex(next)
+  }
+
   const handleKey = (index: number) => {
-    if (index === 0) seek(timeRef.current - 60)
+    if (index === 0) selectTrack(trackIndex - 1)
     else if (index === 1) seek(timeRef.current - 15)
     else if (index === 2) togglePlay()
     else if (index === 3) seek(timeRef.current + 15)
-    else if (index === 4) seek(timeRef.current + 60)
+    else if (index === 4) selectTrack(trackIndex + 1)
   }
 
-  const pct = (time / PLACEHOLDER_DURATION) * 100
+  const pct = duration > 0 ? (time / duration) * 100 : 0
 
   return (
-    <div className={`player-overlay${ready ? ' is-ready' : ''}`} ref={rootRef}>
+    <div
+      className={`player-overlay${ready ? ' is-ready' : ''}`}
+      ref={rootRef}
+      data-track={trackIndex}
+      data-playing={playing}
+    >
       <button type="button" className="player-back" onClick={onBack}>
         ← 返回
       </button>
@@ -95,7 +119,7 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
           className="player-boombox-canvas"
           getProgress={FORMED}
           albumCover={albumCover}
-          value={time / PLACEHOLDER_DURATION}
+          value={duration > 0 ? time / duration : 0}
         />
       </div>
 
@@ -105,7 +129,7 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
             className="player-progress"
             type="range"
             min={0}
-            max={PLACEHOLDER_DURATION}
+            max={duration}
             step={0.1}
             value={time}
             aria-label="播放进度"
@@ -116,7 +140,7 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
           />
           <div className="player-times">
             <span>{formatTime(time)}</span>
-            <span>{formatTime(PLACEHOLDER_DURATION)}</span>
+            <span>{formatTime(duration)}</span>
           </div>
         </div>
 

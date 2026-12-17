@@ -20,7 +20,7 @@ import { FairyLights, ChristmasElements, TreeBaseGifts } from './components/Tree
 import { PhotoOrnaments } from './components/PhotoOrnaments'
 import { CameraDirector } from './components/CameraDirector'
 import { defaultMediaItems } from './media'
-import ParticleBoombox from './boombox/ParticleBoombox'
+import TreePlayerField from './boombox/TreePlayerField'
 import PlayerOverlay from './PlayerOverlay'
 import TransitionParticles, { type StageRect } from './TransitionParticles'
 
@@ -287,14 +287,18 @@ export default function WinterTree({ active }: Props) {
       </Canvas>
 
       {!playerAlbum && transitionPhase === 'idle' && (
-        <div ref={boomboxRef} className={`tree-boombox${boomboxHover ? ' is-hover' : ''}`}>
-          <ParticleBoombox
-            getProgress={getBoomboxProgress}
-            paused={!active}
-            intensity={1.45}
-            value={0}
-          />
-        </div>
+        <div ref={boomboxRef} className={`tree-boombox${boomboxHover ? ' is-hover' : ''}`} />
+      )}
+
+      {active && !playerAlbum && (
+        <TreePlayerField
+          anchorRef={boomboxRef}
+          getProgress={getBoomboxProgress}
+          highlight={boomboxHover}
+          paused={!active}
+          intensity={1.45}
+          ambientOnly={transitionPhase !== 'idle'}
+        />
       )}
 
       {!playerAlbum && transitionPhase === 'idle' && (

@@ -1,4 +1,4 @@
-// 播放器界面的 5 个光粒子实体按键：⏪60 / ⏪15 / 播放暂停 / ⏩15 / ⏩60
+// 播放器界面的 5 个光粒子实体按键：上一首 / ⏪15 / 播放暂停 / ⏩15 / 下一首
 // 局部坐标系：x 右为正、y 上为正，总宽 1.0，高 0.17
 
 export type KeyPoint = {
@@ -166,8 +166,37 @@ export function buildKeys(): BuiltKey[] {
     }
   }
 
-  const skipIcon = (arr: KeyPoint[], cx: number, cy: number, dir: 'left' | 'right') => {
-    const h = 0.017
+  const fillRect = (
+    arr: KeyPoint[],
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    color: [number, number, number],
+    alpha: number,
+    size: number,
+    step = 0.0026
+  ) => {
+    for (let y = y0; y <= y1; y += step) {
+      for (let x = x0; x <= x1; x += step) {
+        push(arr, x, y, color, alpha, size)
+      }
+    }
+  }
+
+  const prevIcon = (arr: KeyPoint[], cx: number, cy: number) => {
+    fillRect(arr, cx - 0.024, cy - 0.018, cx - 0.018, cy + 0.018, AMBER, 0.92, 0.0024, 0.0022)
+    fillTriangle(arr, cx - 0.016, cy, cx + 0.002, cy + 0.018, cx + 0.002, cy - 0.018, AMBER, 0.92, 0.0028)
+    fillTriangle(arr, cx + 0.006, cy, cx + 0.024, cy + 0.018, cx + 0.024, cy - 0.018, AMBER, 0.92, 0.0028)
+  }
+
+  const nextIcon = (arr: KeyPoint[], cx: number, cy: number) => {
+    fillTriangle(arr, cx + 0.016, cy, cx - 0.002, cy + 0.018, cx - 0.002, cy - 0.018, AMBER, 0.92, 0.0028)
+    fillTriangle(arr, cx - 0.006, cy, cx - 0.024, cy + 0.018, cx - 0.024, cy - 0.018, AMBER, 0.92, 0.0028)
+    fillRect(arr, cx + 0.018, cy - 0.018, cx + 0.024, cy + 0.018, AMBER, 0.92, 0.0024, 0.0022)
+  }
+
+  const skipIcon = (arr: KeyPoint[], cx: number, cy: number, dir: 'left' | 'right') => {    const h = 0.017
     if (dir === 'left') {
       fillTriangle(arr, cx - 0.027, cy, cx + 0.001, cy + h, cx + 0.001, cy - h, AMBER, 0.92, 0.0032)
       fillTriangle(arr, cx - 0.001, cy, cx + 0.027, cy + h, cx + 0.027, cy - h, AMBER, 0.92, 0.0032)
@@ -224,8 +253,7 @@ export function buildKeys(): BuiltKey[] {
     let pauseSymbols: KeyPoint[] | undefined
 
     if (i === 0) {
-      skipIcon(symbols, cx, 0.022, 'left')
-      digits(symbols, '60', cx, -0.031)
+      prevIcon(symbols, cx, 0.004)
     } else if (i === 1) {
       skipIcon(symbols, cx, 0.022, 'left')
       digits(symbols, '15', cx, -0.031)
@@ -245,8 +273,7 @@ export function buildKeys(): BuiltKey[] {
       skipIcon(symbols, cx, 0.022, 'right')
       digits(symbols, '15', cx, -0.031)
     } else {
-      skipIcon(symbols, cx, 0.022, 'right')
-      digits(symbols, '60', cx, -0.031)
+      nextIcon(symbols, cx, 0.004)
     }
 
     return { cx, body, symbols, playSymbols, pauseSymbols }

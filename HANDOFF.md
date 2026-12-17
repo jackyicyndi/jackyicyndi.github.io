@@ -163,3 +163,18 @@ npm run preview    # 预览构建产物
 - **播放器页精简**：去掉 "NOW PLAYING / 爱你" 标题和 `.player-controls` 的半透明底板（背景/边框/内边距/阴影全去掉），只留进度条（含时间）和粒子按键；`.player-keys` 宽度 620→460，移动端 min(430px,76vw)；进度条容器宽 580。
 - 手机/桌面验证：按键点击、±15/±60、播完自动暂停、返回重置（`transition-back-test.mjs`）、全屏转场（`transition-test2.mjs`、`transition-cast.mjs`）正常；高帧率暗闪回归 303 帧 0 暗帧。
 - 音频仍为 180s 占位时长。
+
+## 2026-12-17（五）树页满屏粒子场 + 曲目上一首/下一首 + 开盒放大
+
+- **树页播放器改成满屏粒子层**：新增 `src/tree/boombox/TreePlayerField.tsx`，fixed 全屏 canvas（z-index 5，位于 3D 画布之上、页面按钮之下）。左侧 `.tree-boombox` 只保留空容器作为位置/拖放判定锚点；粒子收录机按锚点矩形映射绘制。
+  - 收录机点阵在开场时从**全屏随机位置**汇聚成形（不再是本地小范围散点）。
+  - 额外 700 个满屏星点粒子（慢呼吸闪烁，暖/冷色混合）始终铺满整个屏幕；随开场进度淡入；拖磁带悬停时收录机整体高亮。
+  - 转场散开阶段该层以 `ambientOnly` 继续保留满屏星点，直到播放器界面挂载才卸载。
+  - 用固定全屏 canvas 替换了之前在左侧盒子里的 `ParticleBoombox`。`TreePlayerField` 的绘制常量与转场/播放器共用（`BOOMBOX_ALPHA_SCALE/RADIUS_SCALE/GLOW_SCALE/boomboxSparkle`）。
+- **播放器曲目**：新增 `src/tree/tracks.ts`（《爱你》10 首：爱你/月光/明天见/恋爱节奏/糖罐子/爱的套餐/第一次爱的人/抱着你哭/心心相印/羽毛，时长先按公开资料填，接真实音频后以音频文件为准）。
+  - `PlayerOverlay` 用 trackIndex/time 维护播放；**一首播完自动下一首，整张最后一首播完自动暂停**；手动下一首/上一首循环切换并归零进度。
+  - 粒子按键改为：**上一首 / ⏪15 / 播放暂停 / ⏩15 / 下一首**（`keysShape.ts` 去掉 ±60 数字，新增 `prevIcon`/`nextIcon`（竖条+双三角）；`ParticleKeys` aria-label 更新）。±15s 保持。
+  - 调试属性：`.player-overlay[data-track][data-playing]`。
+- **开盒放大**：`PhotoOrnaments` 中 02 号盒开盒后的放大系数 0.62 → 0.72（其他点击放大的照片仍 0.62）。
+- 测试：`player-tracks-test.mjs`（下一首/上一首、自动下一首、末首播完自动暂停）、`transition-back-test.mjs`（转场+返回重置）、高帧率暗闪回归（297 帧 0 暗帧）；tsc/build 通过。
+- 音频仍未接入，进度/时长仍为占位模拟。

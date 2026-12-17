@@ -575,7 +575,9 @@ export function PhotoOrnaments({
         tmpEnlargedPos.copy(tmpCamLocal).addScaledVector(viewForward, enlargedDist);
         tmpEnlargedPos.addScaledVector(viewUp, visH * 0.03);
         cardGroup.position.lerpVectors(tmpBasePos, tmpEnlargedPos, selBlend);
-        cardGroup.scale.setScalar(MathUtils.lerp(baseScaleVal, enlargedScale * 0.62, selBlend));
+        // 02《爱你》开盒后稍微放大一点，其他点击放大的卡片保持原尺寸
+        const enlargeFactor = i === 1 ? 0.72 : 0.62;
+        cardGroup.scale.setScalar(MathUtils.lerp(baseScaleVal, enlargedScale * enlargeFactor, selBlend));
       } else {
         cardGroup.position.copy(tmpBasePos);
         cardGroup.scale.setScalar(baseScaleVal);

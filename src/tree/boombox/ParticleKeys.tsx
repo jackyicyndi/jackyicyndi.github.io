@@ -7,7 +7,7 @@ type Props = {
 }
 
 const KEYS = buildKeys()
-const KEY_LABELS = ['快退 60 秒', '快退 15 秒', '播放或暂停', '快进 15 秒', '快进 60 秒']
+const KEY_LABELS = ['上一首', '快退 15 秒', '播放或暂停', '快进 15 秒', '下一首']
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
