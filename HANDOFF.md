@@ -247,3 +247,14 @@ npm run preview    # 预览构建产物
   - 播放器 ready 前推子不可见/不可操作（`disabled` + 父容器 `pointer-events: none`）。
 - 新增测试脚本：`volume-test.mjs`（拖动/点击/键盘验证 audio.volume 与 aria 数值）、`volume-responsive-check.mjs`（390×844、1024×768、667×375 三种尺寸无重叠）、`player-layout-check.mjs`（推子与唱机中心对齐检查）。
 - 验证：tsc/build 通过；拖动到 25% 高度时 audio.volume=0.75；拖到底部约 0；Home/End/ArrowUp/PageDown 行为正确；手机竖屏推子在唱机下方，不重叠。
+
+## 2026-12-18（十一）音量推子改为粒子风格，并移到 5 个按键旁边
+
+- 撤销上一版右侧金属实物推子（`VolumeFader.tsx`、相关硬件 CSS 和旧测试已移除）。
+- 新增粒子音量推子：
+  - `src/tree/boombox/faderShape.ts`：DJ 竖向推子造型——外壳轮廓、四角螺丝、11 组刻度、滑槽、琥珀色音量填充、发光推子帽和尘粒；
+  - `src/tree/boombox/ParticleFader.tsx`：沿用 5 个粒子按键的 `lighter` 叠发光点阵渲染、慢速闪烁和悬停/拖动增亮；
+  - 透明交互层支持鼠标/触控拖动、点击轨道定位和键盘 ↑/↓/←/→、PageUp/PageDown、Home/End；带 role="slider" 与 aria 数值。
+- 布局：和 5 个粒子按键放进同一个 `.player-button-row`，在按键右边并排；桌面推子 82×164，窄屏自适应，矮横屏 46×92 防止溢出；`ready` 之前不可操作。
+- `PlayerOverlay` 保留音量状态并实时设置 `audio.volume`；默认 100%，切歌保持不变。
+- 验证：`particle-fader-test.mjs`（布局、点击 25% → 0.75、拖到底、End/PageDown/Home）、`particle-fader-responsive.mjs`（390×844、1024×768、667×375 无溢出）、tsc/build、完整拖动进播放器+音频自动播放流程均通过。

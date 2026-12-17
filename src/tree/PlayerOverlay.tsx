@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import ParticleBoombox from './boombox/ParticleBoombox'
 import ParticleKeys from './boombox/ParticleKeys'
+import ParticleFader from './boombox/ParticleFader'
 import { LOVE_ALBUM_TRACKS } from './tracks'
-import VolumeFader from './VolumeFader'
 
 const FORMED = () => 1
 const TRACK_COUNT = LOVE_ALBUM_TRACKS.length
@@ -193,18 +193,13 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
         ← 返回
       </button>
 
-      <div className="player-deck">
-        <div className="player-stage">
-          <ParticleBoombox
-            className="player-boombox-canvas"
-            getProgress={FORMED}
-            albumCover={albumCover}
-            value={duration > 0 ? time / duration : 0}
-          />
-        </div>
-        <div className="player-volume">
-          <VolumeFader value={volume} onChange={setVolume} disabled={!ready} />
-        </div>
+      <div className="player-stage">
+        <ParticleBoombox
+          className="player-boombox-canvas"
+          getProgress={FORMED}
+          albumCover={albumCover}
+          value={duration > 0 ? time / duration : 0}
+        />
       </div>
 
       <div className="player-controls">
@@ -228,7 +223,10 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
           </div>
         </div>
 
-        <ParticleKeys playing={playing} onKey={handleKey} />
+        <div className="player-button-row">
+          <ParticleKeys playing={playing} onKey={handleKey} />
+          <ParticleFader value={volume} onChange={setVolume} disabled={!ready} />
+        </div>
       </div>
 
       <audio ref={audioRef} preload="auto" />
