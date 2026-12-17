@@ -5,8 +5,6 @@ import { MathUtils } from 'three';
 import { interactionState } from '../interactionState';
 
 const TRAY_URL = '/albums/tray.webp';
-const TAPE_URL = '/albums/tape-02.webp';
-const LID_BACK_URL = '/albums/lidback-02.webp';
 const TAPE_ASPECT = 560 / 354;
 
 interface OpenableCaseProps {
@@ -14,6 +12,7 @@ interface OpenableCaseProps {
   width: number;
   height: number;
   frontTexture: THREE.Texture;
+  albumIndex: number;
   onTapeDragMove?: (clientX: number, clientY: number) => void;
   onTapeRelease?: (clientX: number, clientY: number) => void;
 }
@@ -23,9 +22,13 @@ export function OpenableCase({
   width,
   height,
   frontTexture,
+  albumIndex,
   onTapeDragMove,
   onTapeRelease,
 }: OpenableCaseProps) {
+  const albumNumber = String(albumIndex + 1).padStart(2, '0');
+  const tapeUrl = `/albums/tape-${albumNumber}.webp`;
+  const lidBackUrl = `/albums/lidback-${albumNumber}.webp`;
   const { camera, gl } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const lidRef = useRef<THREE.Group>(null);
@@ -47,19 +50,19 @@ export function OpenableCase({
       t.colorSpace = THREE.SRGBColorSpace;
       if (alive) setTrayTex(t);
     });
-    loader.load(TAPE_URL, (t) => {
+    loader.load(tapeUrl, (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
       if (alive) setTapeTex(t);
     });
-    loader.load(LID_BACK_URL, (t) => {
+    loader.load(lidBackUrl, (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       if (alive) setLidBackTex(t);
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [albumNumber, tapeUrl, lidBackUrl]);
 
   useEffect(() => {
     if (!open && draggingRef.current) {

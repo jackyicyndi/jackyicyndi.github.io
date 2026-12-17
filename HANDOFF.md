@@ -194,3 +194,18 @@ npm run preview    # 预览构建产物
   - 调试属性：`.player-overlay[data-track][data-playing]`。
 - 新增测试脚本：`audio-playback-test.mjs`（允许自动播放，验证暂停、±15s、上一首/下一首、自动下一首、最后一首播完自动暂停）、`audio-autoplay-test.mjs`（真实拖动流程、不加自动播放参数）、`audio-durations-test.mjs`（读取实际曲目时长）。
 - 其他专辑当前还没有音频；站点仍只有 02《爱你》可开盒。
+
+## 2026-12-17（七）按 `E:\Desktop\歌曲` 精简到 17 张专辑，全部支持开盒
+
+- **音频**：检查了 `public/audio`，只有 02《爱你》的 10 首 MP3；没有别的已上传音频可删。本地 `E:\Desktop\歌曲` 里的其他 V0/FLAC 文件没有动。
+- **树上专辑**：按 `E:\Desktop\歌曲` 保留 17 张（顺序沿用原来树上的顺序，删掉 IMG_28079 / 28083 / 28084 / 28086 对应的 4 张，即旧索引 14/18/19/21）。
+  新顺序：01 Cyndi Begin、02 爱你、03 Honey、04 闪耀 2005（新歌+节奏精选）、05 Cyndi With U、06 Magic Cyndi、07 Red Cyndi 2008 新歌+精选、08 美丽的日子、09 心电心、10 (黏黏)²、11 爱不爱、12 第10个王心凌、13 敢要敢不要、14 CYNDILOVES2SING 爱。心凌、15 My!Cyndi!、16 BITE BACK、17 Fly Cyndi。
+  - `src/tree/media.ts`、`content.ts`、`treeConfig.counts.ornaments` 都改为 17。
+  - `public/albums` 重新生成 17 张方形封面（来自各专辑文件夹 `IMG*.jpg`）、`case-01..17.webp`；删除旧 `case-18..21.webp` 和 `18..21.webp`。
+- **全部开盒**：
+  - 每张专辑生成 `tape-XX.webp`、`lidback-XX.webp`（盒子内页 = 专辑照片 + 曲目表），托盘 `tray.webp` 共用。
+  - `scripts/album-data.json` 保存 17 张专辑的标题、顺序、曲目；曲目顺序按各文件夹里的屏幕截图，`My!Cyndi!` 两张截图合并；没有截图的《Red Cyndi 2008》《美麗的日子》《閃耀 2005》随意排序。
+  - 生成脚本：`scripts/import-songs-covers.py`（封面）、`scripts/render-textures.mjs`（盒面/内页/磁带/托盘）、`scripts/templates/_lidback.tpl.html`（动态曲目内页）。
+  - `OpenableCase` 新增 `albumIndex`，按专辑加载对应的 tape/lidback；`PhotoOrnaments` 不再只特殊处理 02：17 个盒子都能开、都能拖动盒体，开盒放大系数统一 0.72。
+  - **播放器暂时只有 02《爱你》的音频**：只有 02 的磁带拖进收录机会进播放器；其他专辑的盒子可以开、磁带可以拖，但拖到收录机暂时不跳转（等它们的音频接入）。
+- 验证：本地 tsc/build 通过；树上 17 个挂饰正常；`?openCard=2`（Honey）与 `?openCard=14`（My!Cyndi! 21 首）开盒/内页/磁带正常；《爱你》真实音频流程 re-tested 仍能自动播放。

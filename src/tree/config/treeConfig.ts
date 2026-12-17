@@ -1,4 +1,4 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 
 export type TreeMode = 'INTRO' | 'FORMED' | 'CHAOS';
 export type QualityPreset = 'auto' | 'smooth' | 'high';
@@ -40,7 +40,7 @@ export const TREE_CONFIG = {
   counts: {
     foliage: 82000, // Full lush 11-tier pure-particle frosted spruce + inner sapphire-gold volume + stardust streams
     flares: 380,    // Multi-scale photographic diamond optical cross-flares
-    ornaments: 21,  // 21 张专辑封面
+    ornaments: 17,  // 17 张专辑封面
     elements: 54,   // Delicate champagne-gold micro-pearls & tiny crystal drops
     lights: 680,    // Pinpoint starlight micro-glints
   },

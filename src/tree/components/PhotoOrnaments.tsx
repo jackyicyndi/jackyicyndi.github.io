@@ -211,8 +211,8 @@ interface PhotoOrnamentsProps {
   lazyVideos?: boolean;
   selectedCardIndex: number | null;
   onSelectCard: (idx: number | null) => void;
-  onTapeDragMove?: (clientX: number, clientY: number) => void;
-  onTapeRelease?: (clientX: number, clientY: number) => void;
+  onTapeDragMove?: (clientX: number, clientY: number, albumIndex: number) => void;
+  onTapeRelease?: (clientX: number, clientY: number, albumIndex: number) => void;
   hideSelected?: boolean;
 }
 
@@ -575,8 +575,8 @@ export function PhotoOrnaments({
         tmpEnlargedPos.copy(tmpCamLocal).addScaledVector(viewForward, enlargedDist);
         tmpEnlargedPos.addScaledVector(viewUp, visH * 0.03);
         cardGroup.position.lerpVectors(tmpBasePos, tmpEnlargedPos, selBlend);
-        // 02《爱你》开盒后稍微放大一点，其他点击放大的卡片保持原尺寸
-        const enlargeFactor = i === 1 ? 0.72 : 0.62;
+        // 专辑盒开盒后稍微放大一点
+        const enlargeFactor = 0.72;
         cardGroup.scale.setScalar(MathUtils.lerp(baseScaleVal, enlargedScale * enlargeFactor, selBlend));
       } else {
         cardGroup.position.copy(tmpBasePos);
@@ -584,7 +584,7 @@ export function PhotoOrnaments({
       }
 
       // 打开后的盒子可自由拖动（相机平面内平移）
-      if (i === 1 && selBlend > 0.001) {
+      if (selBlend > 0.001) {
         tmpBoxRight.set(1, 0, 0).applyQuaternion(state.camera.quaternion);
         tmpBoxUp.set(0, 1, 0).applyQuaternion(state.camera.quaternion);
         cardGroup.position.addScaledVector(tmpBoxRight, boxDragRef.current.x * selBlend);
@@ -616,9 +616,9 @@ export function PhotoOrnaments({
     onSelectCard(idx);
   };
 
-  // 已打开的 02 号盒：按住盒体（不是小磁带）可以在全屏范围内拖动
+  // 已打开的盒子：按住盒体（不是小磁带）可以在全屏范围内拖动
   const handleBoxPointerDown = (e: ThreeEvent<PointerEvent>, idx: number) => {
-    if (idx !== 1 || mode !== 'FORMED' || selectedCardIndex !== 1) return;
+    if (mode !== 'FORMED' || selectedCardIndex !== idx) return;
     e.stopPropagation();
     const root = groupRef.current;
     const card = root?.children[idx];
@@ -668,7 +668,7 @@ export function PhotoOrnaments({
         const cardTex =
           activeVideoOverlay?.cardIndex === i ? activeVideoOverlay.texture : entry.texture;
         const { photoW, photoH } = getPolaroidDimensions(entry.aspect);
-        const isOpenable = i === 1;
+        const isOpenable = true;
 
         return (
           <group
@@ -688,12 +688,17 @@ export function PhotoOrnaments({
           >
             {isOpenable ? (
               <OpenableCase
+                albumIndex={i}
                 open={selectedCardIndex === i && mode === 'FORMED'}
                 width={photoW}
                 height={photoH}
                 frontTexture={cardTex}
-                onTapeDragMove={onTapeDragMove}
-                onTapeRelease={onTapeRelease}
+                onTapeDragMove={
+                  onTapeDragMove ? (x, y) => onTapeDragMove(x, y, i) : undefined
+                }
+                onTapeRelease={
+                  onTapeRelease ? (x, y) => onTapeRelease(x, y, i) : undefined
+                }
               />
             ) : (
               <>

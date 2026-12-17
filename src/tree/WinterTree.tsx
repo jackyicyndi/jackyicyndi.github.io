@@ -37,8 +37,8 @@ interface SceneProps {
   selectedCardIndex: number | null
   onIntroComplete: () => void
   onSelectCard: (idx: number | null) => void
-  onTapeDragMove?: (clientX: number, clientY: number) => void
-  onTapeRelease?: (clientX: number, clientY: number) => void
+  onTapeDragMove?: (clientX: number, clientY: number, albumIndex: number) => void
+  onTapeRelease?: (clientX: number, clientY: number, albumIndex: number) => void
   hideSelected?: boolean
 }
 
@@ -163,7 +163,12 @@ export default function WinterTree({ active }: Props) {
   }, [])
 
   const handleTapeDragMove = useCallback(
-    (clientX: number, clientY: number) => {
+    (clientX: number, clientY: number, albumIndex: number) => {
+      // 目前只有 02《爱你》有音频，可以放进播放器；其他专辑先只做开盒和拖动
+      if (albumIndex !== 1) {
+        setBoomboxHover(false)
+        return
+      }
       if (playerAlbum || transitionPhase !== 'idle') return
       setBoomboxHover(inBoomboxZone(clientX, clientY))
     },
@@ -171,8 +176,9 @@ export default function WinterTree({ active }: Props) {
   )
 
   const handleTapeRelease = useCallback(
-    (clientX: number, clientY: number) => {
+    (clientX: number, clientY: number, albumIndex: number) => {
       setBoomboxHover(false)
+      if (albumIndex !== 1) return
       if (playerAlbum || transitionPhase !== 'idle' || mode === 'INTRO') return
       if (!inBoomboxZone(clientX, clientY)) return
       const el = boomboxRef.current
