@@ -46,8 +46,9 @@ export default function ParticleFader({ value, onChange, disabled = false }: Pro
         const gr = Math.min(255, Math.round(color[1] * 255))
         const b = Math.min(255, Math.round(color[2] * 255))
         g.addColorStop(0, `rgba(${r}, ${gr}, ${b}, 1)`)
-        g.addColorStop(0.22, `rgba(${r}, ${gr}, ${b}, 0.85)`)
-        g.addColorStop(0.55, `rgba(${r}, ${gr}, ${b}, 0.28)`)
+        g.addColorStop(0.16, `rgba(${r}, ${gr}, ${b}, 0.95)`)
+        g.addColorStop(0.42, `rgba(${r}, ${gr}, ${b}, 0.38)`)
+        g.addColorStop(0.72, `rgba(${r}, ${gr}, ${b}, 0.08)`)
         g.addColorStop(1, `rgba(${r}, ${gr}, ${b}, 0)`)
         c.fillStyle = g
         c.fillRect(0, 0, 64, 64)
@@ -99,8 +100,8 @@ export default function ParticleFader({ value, onChange, disabled = false }: Pro
           if (maxY !== undefined && p.y > maxY) continue
           const X = mapX(p.x)
           const Y = mapY(p.y + yOffset)
-          const radius = p.size * scale * 0.82
-          const s = Math.max(2, radius * 3.1)
+          const radius = p.size * scale * 0.56
+          const s = Math.max(1, radius * 2.0)
           const sp = spriteFor(p.color)
           const phase = p.x * 37.1 + p.y * 61.7
           const twinkle = 0.94 + 0.06 * Math.sin(tsec * 0.55 + phase)

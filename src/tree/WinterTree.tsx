@@ -11,8 +11,8 @@ import {
   type ResolvedQuality,
   type TreeMode,
 } from './config/treeConfig'
-import { CosmicBackdrop } from './components/CosmicBackdrop'
 import { CosmicGenesisFX } from './components/CosmicGenesisFX'
+import { CosmicBackdrop } from './components/CosmicBackdrop'
 import { TreeFoliage } from './components/TreeFoliage'
 import { OpticalFlares } from './components/OpticalFlares'
 import { TopStar } from './components/TopStar'
@@ -23,7 +23,7 @@ import { defaultMediaItems } from './media'
 import TreePlayerField from './boombox/TreePlayerField'
 import PlayerOverlay from './PlayerOverlay'
 import TransitionParticles, { type StageRect } from './TransitionParticles'
-import { getAlbumCover, getAlbumTracks, getPlayableAlbumIndices } from './tracks'
+import { getAlbumCover, getAlbumTape, getAlbumTracks, getPlayableAlbumIndices } from './tracks'
 
 type Props = {
   active: boolean
@@ -272,34 +272,37 @@ export default function WinterTree({ active }: Props) {
 
   const playerTracks = playerAlbum !== null ? getAlbumTracks(playerAlbum) : undefined
   const playerCover = playerAlbum !== null ? getAlbumCover(playerAlbum) : null
-  const transitionCover = transitionAlbum !== null ? getAlbumCover(transitionAlbum) : null
+  const playerTape = playerAlbum !== null ? getAlbumTape(playerAlbum) : null
+  const transitionTape = transitionAlbum !== null ? getAlbumTape(transitionAlbum) : null
 
   return (
     <div className="tree-root">
-      <Canvas
-        onPointerMissed={() => setSelectedCardIndex(null)}
-        frameloop={active && playerAlbum === null ? 'always' : 'never'}
-        dpr={QUALITY_PROFILES[quality].dpr}
-        gl={{
-          antialias: quality === 'high',
-          powerPreference: 'high-performance',
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.02,
-        }}
-      >
-        <ChristmasExperience
-          active={active}
-          mode={mode}
-          quality={quality}
-          introTimeRef={introTimeRef}
-          selectedCardIndex={selectedCardIndex}
-          onIntroComplete={handleIntroComplete}
-          onSelectCard={handleSelectCard}
-          onTapeDragMove={handleTapeDragMove}
-          onTapeRelease={handleTapeRelease}
-          hideSelected={hideSelected}
-        />
-      </Canvas>
+      <div className={`tree-canvas-wrap${playerAlbum !== null ? ' is-hidden' : ''}`}>
+        <Canvas
+          onPointerMissed={() => setSelectedCardIndex(null)}
+          frameloop={active && playerAlbum === null ? 'always' : 'never'}
+          dpr={QUALITY_PROFILES[quality].dpr}
+          gl={{
+            antialias: quality === 'high',
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.02,
+          }}
+        >
+          <ChristmasExperience
+            active={active}
+            mode={mode}
+            quality={quality}
+            introTimeRef={introTimeRef}
+            selectedCardIndex={selectedCardIndex}
+            onIntroComplete={handleIntroComplete}
+            onSelectCard={handleSelectCard}
+            onTapeDragMove={handleTapeDragMove}
+            onTapeRelease={handleTapeRelease}
+            hideSelected={hideSelected}
+          />
+        </Canvas>
+      </div>
 
       {playerAlbum === null && transitionPhase === 'idle' && (
         <div ref={boomboxRef} className={`tree-boombox${boomboxHover ? ' is-hover' : ''}`} />
@@ -327,20 +330,21 @@ export default function WinterTree({ active }: Props) {
         </div>
       )}
 
-      {playerAlbum !== null && playerTracks && playerCover && (
+      {playerAlbum !== null && playerTracks && playerCover && playerTape && (
         <PlayerOverlay
           albumCover={playerCover}
+          albumTape={playerTape}
           tracks={playerTracks}
           ready={transitionPhase === 'idle'}
           onBack={handlePlayerBack}
         />
       )}
 
-      {transitionPhase !== 'idle' && transitionCover !== null && transitionSource && (
+      {transitionPhase !== 'idle' && transitionTape !== null && transitionSource && (
         <TransitionParticles
           phase={transitionPhase}
           sourceRect={transitionSource}
-          albumCover={transitionCover}
+          albumTape={transitionTape}
           onPhaseDone={handleTransitionPhaseDone}
         />
       )}

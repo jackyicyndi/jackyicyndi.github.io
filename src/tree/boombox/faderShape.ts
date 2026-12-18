@@ -18,7 +18,6 @@ export interface BuiltFader {
 export const FADER_BOUNDS = { minX: -0.5, maxX: 0.5, minY: -1, maxY: 1 }
 
 const SILVER: [number, number, number] = [0.83, 0.9, 1]
-const DIM: [number, number, number] = [0.4, 0.55, 0.85]
 const WHITE: [number, number, number] = [1, 1, 1]
 const AMBER: [number, number, number] = [1, 0.68, 0.4]
 
@@ -49,7 +48,7 @@ export function buildFader(): BuiltFader {
     color: [number, number, number],
     alpha: number,
     size: number,
-    spacing = 0.034
+    spacing = 0.028
   ) => {
     const len = Math.hypot(x1 - x0, y1 - y0)
     const n = Math.max(2, Math.round(len / (spacing * 0.58)))
@@ -69,7 +68,7 @@ export function buildFader(): BuiltFader {
     color: [number, number, number],
     alpha: number,
     size: number,
-    spacing = 0.034
+    spacing = 0.028
   ) => {
     const len = Math.abs(a1 - a0) * r
     const n = Math.max(2, Math.round(len / (spacing * 0.58)))
@@ -126,17 +125,7 @@ export function buildFader(): BuiltFader {
 
   const body: FaderPoint[] = []
 
-  // 外壳
-  rrect(body, -0.36, -0.96, 0.36, 0.96, 0.1, SILVER, 0.5, 0.024, 0.04)
-  rrect(body, -0.32, -0.92, 0.32, 0.92, 0.08, DIM, 0.22, 0.02, 0.045)
-
-  // 四角螺丝
-  for (const sx of [-0.28, 0.28]) {
-    for (const sy of [-0.88, 0.88]) {
-      push(body, sx, sy, SILVER, 0.5, 0.028)
-    }
-  }
-
+  // 音量推子不再画外框，只保留刻度、滑槽、填充和推子帽
   // 顶部指示灯
   push(body, 0, 0.87, AMBER, 0.72, 0.032)
 
@@ -146,20 +135,20 @@ export function buildFader(): BuiltFader {
     const major = i % 5 === 0
     const inner = 0.13
     const outer = major ? 0.28 : 0.23
-    line(body, -outer, y, -inner, y, major ? WHITE : SILVER, major ? 0.68 : 0.38, major ? 0.026 : 0.021, 0.032)
-    line(body, inner, y, outer, y, major ? WHITE : SILVER, major ? 0.68 : 0.38, major ? 0.026 : 0.021, 0.032)
+    line(body, -outer, y, -inner, y, major ? WHITE : SILVER, major ? 0.68 : 0.38, major ? 0.026 : 0.021, 0.027)
+    line(body, inner, y, outer, y, major ? WHITE : SILVER, major ? 0.68 : 0.38, major ? 0.026 : 0.021, 0.027)
   }
 
   // 竖向滑槽
-  line(body, -0.022, -0.82, -0.022, 0.82, SILVER, 0.5, 0.022, 0.032)
-  line(body, 0.022, -0.82, 0.022, 0.82, SILVER, 0.5, 0.022, 0.032)
+  line(body, -0.022, -0.82, -0.022, 0.82, SILVER, 0.5, 0.022, 0.027)
+  line(body, 0.022, -0.82, 0.022, 0.82, SILVER, 0.5, 0.022, 0.027)
 
   // 金属面板尘粒
   dust(body, -0.3, -0.9, 0.3, 0.9, 130, SILVER, 0.12, 0.017)
 
   // 琥珀色音量填充（只绘制到推子帽位置）
   const fill: FaderPoint[] = []
-  for (let y = -0.82; y <= 0.82; y += 0.036) {
+  for (let y = -0.82; y <= 0.82; y += 0.03) {
     push(fill, 0, y, AMBER, 0.86, 0.027)
   }
 

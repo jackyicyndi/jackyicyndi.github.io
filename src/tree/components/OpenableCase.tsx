@@ -42,27 +42,34 @@ export function OpenableCase({
   const [trayTex, setTrayTex] = useState<THREE.Texture | null>(null);
   const [tapeTex, setTapeTex] = useState<THREE.Texture | null>(null);
   const [lidBackTex, setLidBackTex] = useState<THREE.Texture | null>(null);
+  const startedRef = useRef(false);
+  const aliveRef = useRef(true);
 
   useEffect(() => {
-    let alive = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
+
+  // 只有在专辑盒真正打开时才加载内部磁带、内衬贴图，避免树页初次加载 34 张隐藏贴图。
+  useEffect(() => {
+    if (!open || startedRef.current) return;
+    startedRef.current = true;
     const loader = new THREE.TextureLoader();
     loader.load(TRAY_URL, (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
-      if (alive) setTrayTex(t);
+      if (aliveRef.current) setTrayTex(t);
     });
     loader.load(tapeUrl, (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
-      if (alive) setTapeTex(t);
+      if (aliveRef.current) setTapeTex(t);
     });
     loader.load(lidBackUrl, (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
-      if (alive) setLidBackTex(t);
+      if (aliveRef.current) setLidBackTex(t);
     });
-    return () => {
-      alive = false;
-    };
-  }, [albumNumber, tapeUrl, lidBackUrl]);
+  }, [open, albumNumber, tapeUrl, lidBackUrl]);
 
   useEffect(() => {
     if (!open && draggingRef.current) {

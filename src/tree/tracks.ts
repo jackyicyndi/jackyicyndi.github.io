@@ -243,3 +243,7 @@ export function getPlayableAlbumIndices(): number[] {
 export function getAlbumCover(albumIndex: number): string {
   return `/albums/${String(albumIndex + 1).padStart(2, '0')}.webp`
 }
+
+export function getAlbumTape(albumIndex: number): string {
+  return `/albums/tape-${String(albumIndex + 1).padStart(2, '0')}.webp`
+}

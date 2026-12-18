@@ -4,6 +4,8 @@ import ParticleKeys from './boombox/ParticleKeys'
 import ParticleFader from './boombox/ParticleFader'
 import ParticleProgress from './boombox/ParticleProgress'
 import type { Track } from './tracks'
+import { extractDominantColor, type RGB } from '../lib/albumColor'
+import { auroraPlayback } from '../lib/auroraPlayback'
 
 const FORMED = () => 1
 
@@ -14,6 +16,7 @@ function formatTime(seconds: number) {
 
 interface PlayerOverlayProps {
   albumCover: string
+  albumTape: string
   tracks: Track[]
   onBack: () => void
   ready?: boolean
@@ -21,6 +24,7 @@ interface PlayerOverlayProps {
 
 export default function PlayerOverlay({
   albumCover,
+  albumTape,
   tracks,
   onBack,
   ready = true,
@@ -29,7 +33,8 @@ export default function PlayerOverlay({
   const [time, setTime] = useState(0)
   const [trackIndex, setTrackIndex] = useState(0)
   const [duration, setDuration] = useState(tracks[0]?.duration ?? 0)
-  const [volume, setVolume] = useState(1)
+  const [volume, setVolume] = useState(0.2)
+  const [albumColor, setAlbumColor] = useState<RGB | null>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const trackCountRef = useRef(tracks.length)
@@ -40,6 +45,17 @@ export default function PlayerOverlay({
   playingRef.current = playing
   const durationRef = useRef(duration)
   durationRef.current = duration
+  const albumColorRef = useRef<RGB | null>(null)
+  albumColorRef.current = albumColor
+  const pulseRef = useRef(0)
+  const spectrumRef = useRef<Uint8Array<ArrayBuffer> | null>(null)
+  const analyserRef = useRef<AnalyserNode | null>(null)
+  const audioGraphRef = useRef<{
+    ctx: AudioContext
+    source: MediaElementAudioSourceNode
+    analyser: AnalyserNode
+  } | null>(null)
+  const graphCleanupTimerRef = useRef<number | null>(null)
 
   // 音频事件：元数据校准时长；一首播完自动下一首；整张最后一首播完自动暂停
   useEffect(() => {
@@ -101,16 +117,142 @@ export default function PlayerOverlay({
 
   // 播放时平滑刷新进度
   useEffect(() => {
+    let cancelled = false
+    extractDominantColor(albumCover).then((color) => {
+      if (!cancelled) setAlbumColor(color)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [albumCover])
+
+  // 为当前音频接上 Web Audio 分析器；播放时把能量传给极光背景。
+  // 用延迟清理兼容 React StrictMode 的双重 effect 调用。
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+
+    if (graphCleanupTimerRef.current !== null) {
+      window.clearTimeout(graphCleanupTimerRef.current)
+      graphCleanupTimerRef.current = null
+    }
+
+    if (!audioGraphRef.current) {
+      try {
+        const AudioCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+        if (!AudioCtor) return
+        const ctx = new AudioCtor()
+        const source = ctx.createMediaElementSource(audio)
+        const analyser = ctx.createAnalyser()
+        analyser.fftSize = 256
+        analyser.smoothingTimeConstant = 0.72
+        source.connect(analyser)
+        analyser.connect(ctx.destination)
+        audioGraphRef.current = { ctx, source, analyser }
+      } catch {
+        return
+      }
+    }
+
+    const graph = audioGraphRef.current
+    if (!graph) return
+    analyserRef.current = graph.analyser
+    const resume = () => {
+      if (graph.ctx.state !== 'running') graph.ctx.resume().catch(() => {})
+    }
+    resume()
+    audio.addEventListener('play', resume)
+    audio.addEventListener('playing', resume)
+
+    return () => {
+      audio.removeEventListener('play', resume)
+      audio.removeEventListener('playing', resume)
+      if (graphCleanupTimerRef.current !== null) {
+        window.clearTimeout(graphCleanupTimerRef.current)
+      }
+      graphCleanupTimerRef.current = window.setTimeout(() => {
+        const current = audioGraphRef.current
+        if (!current) return
+        try {
+          current.source.disconnect()
+          current.analyser.disconnect()
+          current.ctx.close()
+        } catch {
+          // ignore
+        }
+        audioGraphRef.current = null
+        analyserRef.current = null
+        pulseRef.current = 0
+      }, 0)
+    }
+  }, [])
+
+  // 播放时平滑刷新进度，同时读取音频电平与频谱（VU 表、进度条节拍）。
+  useEffect(() => {
     let raf = 0
+    let freqData: Uint8Array<ArrayBuffer> | null = null
+    let waveData: Uint8Array<ArrayBuffer> | null = null
+    let prevBass = 0
     const tick = () => {
       const audio = audioRef.current
-      if (audio && !audio.paused) {
+      const analyser = analyserRef.current
+      const isPlaying = !!audio && !audio.paused
+      if (audio && isPlaying) {
         setTime(audio.currentTime)
       }
+
+      let targetPulse = 0
+      if (isPlaying && analyser) {
+        if (!freqData || freqData.length !== analyser.frequencyBinCount) {
+          freqData = new Uint8Array(analyser.frequencyBinCount)
+          spectrumRef.current = freqData
+        }
+        if (!waveData || waveData.length !== analyser.fftSize) {
+          waveData = new Uint8Array(analyser.fftSize)
+        }
+        analyser.getByteFrequencyData(freqData)
+        analyser.getByteTimeDomainData(waveData)
+
+        const bassEnd = Math.min(8, freqData.length)
+        let bass = 0
+        for (let i = 1; i < bassEnd; i++) bass += freqData[i]
+        bass /= Math.max(1, bassEnd - 1) * 255
+        const bassDelta = Math.max(0, bass - prevBass)
+        prevBass = bass
+
+        let sumSquares = 0
+        for (let i = 0; i < waveData.length; i++) {
+          const v = (waveData[i] - 128) / 128
+          sumSquares += v * v
+        }
+        const rms = Math.sqrt(sumSquares / waveData.length)
+        targetPulse = Math.min(1, rms * 4.5 + bassDelta * 3.0)
+      } else {
+        prevBass = 0
+      }
+
+      const prev = pulseRef.current
+      const rate = targetPulse > prev ? 0.32 : 0.06
+      const pulse = prev + (targetPulse - prev) * rate
+      pulseRef.current = pulse
+      auroraPlayback.active = playingRef.current && isPlaying
+      auroraPlayback.clustered = true
+      auroraPlayback.color = albumColorRef.current
+      auroraPlayback.pulse = pulse
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      pulseRef.current = 0
+      spectrumRef.current = null
+      auroraPlayback.active = false
+      auroraPlayback.clustered = false
+      auroraPlayback.color = null
+      auroraPlayback.pulse = 0
+    }
   }, [])
 
   // 音量推子 → 实际音频音量
@@ -123,8 +265,16 @@ export default function PlayerOverlay({
     const el = rootRef.current
     if (!el) return
     const onWheel = (e: WheelEvent) => e.preventDefault()
+    const onPointerDown = () => {
+      const graph = audioGraphRef.current
+      if (graph && graph.ctx.state !== 'running') graph.ctx.resume().catch(() => {})
+    }
     el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
+    el.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('pointerdown', onPointerDown)
+    }
   }, [])
 
   // 离开播放器界面时停止并释放音频
@@ -165,6 +315,8 @@ export default function PlayerOverlay({
         audio.currentTime = 0
         setTime(0)
       }
+      const graph = audioGraphRef.current
+      if (graph && graph.ctx.state !== 'running') graph.ctx.resume().catch(() => {})
       setPlaying(true)
       audio.play().catch(() => setPlaying(false))
     }
@@ -206,15 +358,20 @@ export default function PlayerOverlay({
         <ParticleBoombox
           className="player-boombox-canvas"
           getProgress={FORMED}
-          albumCover={albumCover}
-          value={duration > 0 ? time / duration : 0}
+          albumTape={albumTape}
+          tint={albumColor}
+          getAudioLevel={() => pulseRef.current}
         />
       </div>
 
       <div className="player-controls">
         <div className="player-progress-wrap">
           <div className="player-progress-surface">
-            <ParticleProgress progress={duration > 0 ? time / duration : 0} />
+            <ParticleProgress
+              progress={duration > 0 ? time / duration : 0}
+              getPulse={() => pulseRef.current}
+              getSpectrum={() => spectrumRef.current}
+            />
             <input
               className="player-progress"
               type="range"
@@ -239,7 +396,7 @@ export default function PlayerOverlay({
         </div>
       </div>
 
-      <audio ref={audioRef} preload="auto" />
+      <audio ref={audioRef} preload="metadata" />
     </div>
   )
 }

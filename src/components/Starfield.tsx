@@ -22,7 +22,7 @@ type Meteor = {
 // 星空背景：闪烁星点 + 偶尔划过的流星。
 // 全部画在一张 canvas 上，避免几百个 DOM 节点。
 // paused=true 时停掉动画（翻到圣诞树页时这块被 3D 画布完全挡住，没必要继续画）
-export default function Starfield({ paused = false }: { paused?: boolean }) {
+export default function Starfield({ paused = false, hidden = false }: { paused?: boolean; hidden?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -173,5 +173,5 @@ export default function Starfield({ paused = false }: { paused?: boolean }) {
     }
   }, [paused])
 
-  return <canvas ref={ref} className="starfield" aria-hidden="true" />
+  return <canvas ref={ref} className={`starfield${hidden ? ' is-hidden' : ''}`} aria-hidden="true" />
 }

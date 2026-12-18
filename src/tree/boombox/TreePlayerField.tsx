@@ -18,16 +18,6 @@ type Props = {
   ambientOnly?: boolean
 }
 
-const AMBIENT_COUNT = 700
-const AMBIENT_PALETTE: [number, number, number][] = [
-  [0.78, 0.86, 1],
-  [0.9, 0.95, 1],
-  [1, 0.87, 0.68],
-  [0.62, 0.75, 1],
-  [1, 0.72, 0.55],
-]
-const NEEDLE_COLOR: [number, number, number] = [1, 0.62, 0.32]
-
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 const smoothstep = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a))
@@ -59,26 +49,6 @@ export default function TreePlayerField({
       })),
     [points]
   )
-  const ambient = useMemo(
-    () =>
-      Array.from({ length: AMBIENT_COUNT }, (_, i) => {
-        const color =
-          AMBIENT_PALETTE[
-            Math.floor(seededRand(i, 9.1) * AMBIENT_PALETTE.length) % AMBIENT_PALETTE.length
-          ]
-        return {
-          u: 0.01 + seededRand(i, 2.3) * 0.98,
-          v: 0.01 + seededRand(i, 6.7) * 0.98,
-          phase: seededRand(i, 5.1) * Math.PI * 2,
-          speed: 0.22 + seededRand(i, 8.3) * 0.55,
-          size: 0.7 + Math.pow(seededRand(i, 3.3), 2) * 2.6,
-          alpha: 0.22 + seededRand(i, 4.7) * 0.58,
-          color,
-        }
-      }),
-    []
-  )
-
   const progressRef = useRef(getProgress)
   progressRef.current = getProgress
   const highlightRef = useRef(!!highlight)
@@ -124,8 +94,9 @@ export default function TreePlayerField({
         const gr = Math.min(255, Math.round(color[1] * 255))
         const b = Math.min(255, Math.round(color[2] * 255))
         g.addColorStop(0, `rgba(${r}, ${gr}, ${b}, 1)`)
-        g.addColorStop(0.22, `rgba(${r}, ${gr}, ${b}, 0.85)`)
-        g.addColorStop(0.55, `rgba(${r}, ${gr}, ${b}, 0.28)`)
+        g.addColorStop(0.16, `rgba(${r}, ${gr}, ${b}, 0.95)`)
+        g.addColorStop(0.42, `rgba(${r}, ${gr}, ${b}, 0.38)`)
+        g.addColorStop(0.72, `rgba(${r}, ${gr}, ${b}, 0.08)`)
         g.addColorStop(1, `rgba(${r}, ${gr}, ${b}, 0)`)
         c.fillStyle = g
         c.fillRect(0, 0, 64, 64)
@@ -145,18 +116,6 @@ export default function TreePlayerField({
         ctx.globalCompositeOperation = 'lighter'
 
         // 属于播放器的满屏星点：慢慢呼吸闪烁
-        const ambientFade = smoothstep(0.05, 0.75, p)
-        for (const a of ambient) {
-          const X = a.u * W + Math.sin(tsec * 0.16 + a.phase) * W * 0.004
-          const Y = a.v * H + Math.cos(tsec * 0.13 + a.phase * 1.3) * H * 0.004
-          const twinkle = 0.82 + 0.18 * Math.sin(tsec * a.speed + a.phase)
-          const alpha = a.alpha * ambientFade * twinkle
-          const sp = spriteFor(a.color)
-          const s = Math.max(2, a.size * 3.2)
-          ctx.globalAlpha = Math.min(1, alpha)
-          ctx.drawImage(sp, X - s, Y - s, s * 2, s * 2)
-        }
-
         // 收录机点阵：开场时从满屏散开位置汇聚到左侧收录机
         const anchor = anchorRef.current
         if (!ambientOnlyRef.current && anchor) {
@@ -192,26 +151,9 @@ export default function TreePlayerField({
                 intensity
               const radius = pt.size * scale * (hl ? 1.12 : 1) * BOOMBOX_RADIUS_SCALE
               const sp = spriteFor(pt.color)
-              const s = Math.max(2, radius * BOOMBOX_GLOW_SCALE)
+              const s = Math.max(1, radius * BOOMBOX_GLOW_SCALE)
               ctx.globalAlpha = Math.min(1, alpha)
               ctx.drawImage(sp, X - s, Y - s, s * 2, s * 2)
-            }
-
-            // 橙色指针
-            const breath = 0.97 + 0.03 * Math.sin(tsec * 0.55)
-            const needleAlpha =
-              smoothstep(0.75, 1, p) * BOOMBOX_ALPHA_SCALE * breath * (hl ? 1.25 : 1) * intensity
-            if (needleAlpha > 0.01) {
-              const needleSprite = spriteFor(NEEDLE_COLOR)
-              const radius = 0.0065 * scale
-              const s = Math.max(2, radius * BOOMBOX_GLOW_SCALE)
-              ctx.globalAlpha = Math.min(1, needleAlpha)
-              for (let i = 0; i <= 9; i++) {
-                const ty = 0.1 + (0.092 * i) / 9
-                const X = mapX(-0.2)
-                const Y = mapY(ty)
-                ctx.drawImage(needleSprite, X - s, Y - s, s * 2, s * 2)
-              }
             }
           }
         }
@@ -228,7 +170,7 @@ export default function TreePlayerField({
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
     }
-  }, [points, scatter, ambient, anchorRef, intensity])
+  }, [points, scatter, anchorRef, intensity])
 
   return (
     <canvas

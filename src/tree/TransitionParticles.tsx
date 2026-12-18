@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  BOOMBOX_ALBUM,
+  BOOMBOX_TAPE,
   BOOMBOX_ALPHA_SCALE,
   BOOMBOX_BOUNDS,
   BOOMBOX_GLOW_SCALE,
@@ -16,13 +16,12 @@ type Phase = 'scatter' | 'gather'
 type Props = {
   phase: Phase
   sourceRect: StageRect
-  albumCover: string
+  albumTape: string
   onPhaseDone: (phase: Phase) => void
 }
 
 const SCATTER_MS = 1000
 const GATHER_MS = 1400
-const NEEDLE_COLOR: [number, number, number] = [1, 0.62, 0.32]
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 const ease = (t: number) => t * t * (3 - 2 * t)
@@ -72,7 +71,7 @@ function seededRand(i: number, salt: number) {
 export default function TransitionParticles({
   phase,
   sourceRect,
-  albumCover,
+  albumTape,
   onPhaseDone,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -99,7 +98,7 @@ export default function TransitionParticles({
   const coverRef = useRef<HTMLImageElement | null>(null)
 
   useEffect(() => {
-    if (!albumCover) {
+    if (!albumTape) {
       coverRef.current = null
       return
     }
@@ -110,12 +109,12 @@ export default function TransitionParticles({
     img.onerror = () => {
       coverRef.current = null
     }
-    img.src = albumCover
+    img.src = albumTape
     return () => {
       img.onload = null
       img.onerror = null
     }
-  }, [albumCover])
+  }, [albumTape])
 
   // 阶段切换：重置计时；进入聚拢阶段时测量播放器里收录机的位置
   useEffect(() => {
@@ -168,8 +167,9 @@ export default function TransitionParticles({
         const gr = Math.min(255, Math.round(color[1] * 255))
         const b = Math.min(255, Math.round(color[2] * 255))
         g.addColorStop(0, `rgba(${r}, ${gr}, ${b}, 1)`)
-        g.addColorStop(0.22, `rgba(${r}, ${gr}, ${b}, 0.85)`)
-        g.addColorStop(0.55, `rgba(${r}, ${gr}, ${b}, 0.28)`)
+        g.addColorStop(0.16, `rgba(${r}, ${gr}, ${b}, 0.95)`)
+        g.addColorStop(0.42, `rgba(${r}, ${gr}, ${b}, 0.38)`)
+        g.addColorStop(0.72, `rgba(${r}, ${gr}, ${b}, 0.08)`)
         g.addColorStop(1, `rgba(${r}, ${gr}, ${b}, 0)`)
         c.fillStyle = g
         c.fillRect(0, 0, 64, 64)
@@ -184,40 +184,25 @@ export default function TransitionParticles({
       alpha: number
     ) => {
       if (alpha <= 0.005 || !img.complete || img.naturalWidth <= 0) return
-      const half = BOOMBOX_ALBUM.half
-      const x0 = mapper.x(BOOMBOX_ALBUM.cx - half)
-      const y0 = mapper.y(BOOMBOX_ALBUM.cy + half)
-      const size = half * 2 * mapper.scale
+      const tape = BOOMBOX_TAPE
+      const w = tape.width * mapper.scale
+      const h = tape.height * mapper.scale
+      const x0 = mapper.x(tape.cx) - w / 2
+      const y0 = mapper.y(tape.cy) - h / 2
+      const radius = Math.min(w, h) * 0.07
       ctx.globalCompositeOperation = 'source-over'
       ctx.save()
-      roundRectPath(ctx, x0, y0, size, size, size * 0.035)
+      roundRectPath(ctx, x0, y0, w, h, radius)
       ctx.clip()
       ctx.globalAlpha = 0.97 * alpha
-      ctx.drawImage(img, x0, y0, size, size)
+      ctx.drawImage(img, x0, y0, w, h)
       ctx.restore()
       ctx.globalCompositeOperation = 'lighter'
       ctx.strokeStyle = `rgba(140, 180, 255, ${0.55 * alpha})`
       ctx.lineWidth = Math.max(1, mapper.scale * 0.0045)
-      roundRectPath(ctx, x0, y0, size, size, size * 0.035)
+      roundRectPath(ctx, x0, y0, w, h, radius)
       ctx.stroke()
       ctx.globalCompositeOperation = 'source-over'
-    }
-
-    const drawNeedle = (mapper: ReturnType<typeof makeMapper>, alpha: number) => {
-      if (alpha <= 0.01) return
-      const needleSprite = spriteFor(NEEDLE_COLOR)
-      const radius = 0.0065 * mapper.scale
-      const s = Math.max(2, radius * BOOMBOX_GLOW_SCALE)
-      const nx = -0.2
-      ctx.globalCompositeOperation = 'lighter'
-      ctx.globalAlpha = Math.min(1, alpha)
-      for (let i = 0; i <= 9; i++) {
-        const ty = 0.1 + (0.092 * i) / 9
-        const X = mapper.x(nx)
-        const Y = mapper.y(ty)
-        ctx.drawImage(needleSprite, X - s, Y - s, s * 2, s * 2)
-      }
-      ctx.globalAlpha = 1
     }
 
     const draw = () => {
@@ -234,7 +219,6 @@ export default function TransitionParticles({
       const raw = clamp01((now - startRef.current) / (ph === 'scatter' ? SCATTER_MS : GATHER_MS))
       const q = ease(raw)
       const tsec = now / 1000
-      const breath = 0.97 + 0.03 * Math.sin(tsec * 0.55)
 
       const source = makeMapper(sourceRectRef.current)
       const target = targetRectRef.current ? makeMapper(targetRectRef.current) : null
@@ -255,7 +239,7 @@ export default function TransitionParticles({
           const Y = ph === 'scatter' ? shapeY + (scatterY - shapeY) * q : scatterY + (shapeY - scatterY) * q
           const sprite = spriteFor(pt.color)
           const radius = pt.size * mapper.scale * BOOMBOX_RADIUS_SCALE
-          const s = Math.max(2, radius * BOOMBOX_GLOW_SCALE)
+          const s = Math.max(1, radius * BOOMBOX_GLOW_SCALE)
           const alpha =
             pt.alpha *
             boomboxSparkle(tsec, pt.phase, pt.twinkle) *
@@ -266,14 +250,7 @@ export default function TransitionParticles({
         }
         ctx.globalAlpha = 1
 
-        // 橙色指针：散开时淡出，聚拢末尾淡入
-        const needleFade =
-          ph === 'scatter'
-            ? 1 - smoothRange(0, 0.45, raw)
-            : smoothRange(0.82, 1, raw)
-        drawNeedle(mapper, needleFade * BOOMBOX_ALPHA_SCALE * intensity * breath)
-
-        // 专辑封面
+        // 磁带贴图
         const img = coverRef.current
         if (img) {
           const coverAlpha =

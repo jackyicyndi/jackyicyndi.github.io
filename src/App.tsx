@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import PhotoStream from './components/PhotoStream'
 import Starfield from './components/Starfield'
+import AuroraBackdrop from './components/AuroraBackdrop'
 import { links, photos, site } from './content'
+import { defaultMediaItems } from './tree/media'
 
 const WinterTree = lazy(() => import('./tree/WinterTree'))
 
@@ -11,7 +13,7 @@ const bottomRow = links.slice(4)
 function Chip({ link }: { link: (typeof links)[number] }) {
   return (
     <a className="chip" href={link.href} target="_blank" rel="noreferrer">
-      <img src={link.icon} alt="" width={15} height={15} />
+      <img src={link.icon} alt="" width={15} height={15} loading="lazy" decoding="async" />
       <span>{link.label}</span>
     </a>
   )
@@ -45,9 +47,31 @@ export default function App() {
     return () => io.disconnect()
   }, [])
 
+  // 首页空闲时提前取树页代码和 17 张专辑贴图，避免翻页后才开始下载。
+  useEffect(() => {
+    if (treeMounted) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      if (cancelled) return
+      void import('./tree/WinterTree')
+      for (const item of defaultMediaItems) {
+        if (item.kind !== 'image') continue
+        const img = new Image()
+        img.crossOrigin = 'anonymous'
+        img.decoding = 'async'
+        img.src = item.url
+      }
+    }, 2000)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [treeMounted])
+
   return (
     <>
-      <Starfield paused={treeActive} />
+      <AuroraBackdrop />
+      <Starfield paused={treeActive} hidden={treeActive} />
 
       <div className="pages" ref={pagesRef}>
         {/* 第一页：照片墙 */}
