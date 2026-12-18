@@ -286,3 +286,12 @@ npm run preview    # 预览构建产物
   - `WinterTree` 的 `playerAlbum/transitionAlbum` 从封面字符串改为专辑索引；任意已接音频的专辑磁带拖进收录机都会打开对应封面的播放器；未接音频的专辑（包括已删除音频的 02《爱你》）不响应播放器转场。
   - `?player=1` 调试改为打开第一张已接音频的专辑。
 - 测试：`multi-album-drop-test.mjs` 五张专辑逐一拖入播放器均 PASS，02 不进入播放器；`audio-playback-test.mjs` 验证下一首、上一首、自动下一首、最后一首播完暂停；`audio-v5-durations.mjs` 读出 50 首实际时长；tsc/build 通过。
+
+## 2026-12-18（十四）剩余 12 张 V5 音频全部接入，17 张专辑全部可播放
+
+- 新增剩余 12 张专辑音频：
+  - 02 愛你（10）、03 Honey（10）、04 闪耀 2005（2）、06 Magic Cyndi（10）、07 Red Cyndi 2008（3）、08 美丽的日子（10）、09 心电心（10）、11 爱不爱（14）、12 第10个王心凌（10）、13 敢要敢不要（10）、15 My!Cyndi!（21）、17 Fly Cyndi（10）。
+  - 站点 `public/audio` 现共 17 个目录、170 首 V5 MP3，约 681.4MB；02 的《爱你》V5 音频重新接入（此前删除的是旧的 V0）。
+- `src/tree/tracks.ts` 由 `scripts/album-data.json`（曲目顺序来自屏幕截图）与 `scripts/audio-durations.json`（浏览器读出的实际时长）生成全部 17 张的 170 首曲目。
+- 播放器保持按专辑索引动态播放：17 张专辑的磁带拖到收录机都会打开对应专辑；第 04 张 2 首、07 张 3 首、11 张 14 首、15 张 21 首等不同曲目数量都能正确处理。
+- 验证：`multi-album-drop-test.mjs` 17/17 PASS；`audio-all-durations.mjs` 170/170 元数据有效；tsc/build 通过。
