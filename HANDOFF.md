@@ -268,3 +268,21 @@ npm run preview    # 预览构建产物
 - `PlayerOverlay` 进度条改为 `<ParticleProgress progress={…} />` + 透明原生 `<input type="range">` 交互层，保留点击/拖动、键盘焦点和 `aria-valuetext`（时间 / 总时长）；去掉了原金属滑块的 CSS。
 - CSS：`.player-progress-surface` 24px 高、输入层透明铺满；焦点只在键盘 `:focus-visible` 时显示虚线；为适配进度条增加的 6px 高度，矮横屏推子进一步压到 43×86。
 - 验证：`particle-progress-test.mjs` 中点击 25% → 约 25% 时长，拖到 75% → 约 75% 时长；桌面/1024×768/667×375/手机 390×844 布局均无溢出；tsc/build、从树上拖磁带进入播放器与自动播放流程均通过。
+
+## 2026-12-18（十三）移除《爱你》音频；接入前五张 V5 专辑
+
+- **删除**：`public/audio/02/` 下旧的《爱你》10 首 V0 MP3（83.6MB）已删除，`LOVE_ALBUM_TRACKS` 及 02 的播放映射也移除。
+- **新增前五张 V5 专辑**（按 E:\Desktop\歌曲 截图文件夹列表顶部五张）：
+  - 01 Cyndi Begin：`public/audio/01/01..10.mp3`
+  - 05 Cyndi With U：`public/audio/05/01..10.mp3`
+  - 10 (黏黏)²：`public/audio/10/01..10.mp3`
+  - 14 CYNDILOVES2SING 爱。心凌：`public/audio/14/01..10.mp3`
+  - 16 BITE BACK：`public/audio/16/01..10.mp3`
+  - 共 50 首，合计约 204.5MB；曲目顺序按各专辑文件夹的“屏幕截图”，IMG 开头仍为专辑封面。
+  - 源文件是 `(V0) (V5).mp3` 形式的 V5 转码；镜像后统一重命名为 01..10.mp3。
+- **播放器泛化**：
+  - `src/tree/tracks.ts` 改为 `ALBUM_TRACKS`（键为树上 0-based 专辑索引：0/4/9/13/15），导出 `getAlbumTracks`、`getPlayableAlbumIndices`、`getAlbumCover`；每首 `duration` 是浏览器读取的音频实际时长。
+  - `PlayerOverlay` 新增 `tracks` prop，曲目数量、切歌、自动下一首、末首自动暂停都按当前专辑动态计算；音量推子、粒子进度条保留。
+  - `WinterTree` 的 `playerAlbum/transitionAlbum` 从封面字符串改为专辑索引；任意已接音频的专辑磁带拖进收录机都会打开对应封面的播放器；未接音频的专辑（包括已删除音频的 02《爱你》）不响应播放器转场。
+  - `?player=1` 调试改为打开第一张已接音频的专辑。
+- 测试：`multi-album-drop-test.mjs` 五张专辑逐一拖入播放器均 PASS，02 不进入播放器；`audio-playback-test.mjs` 验证下一首、上一首、自动下一首、最后一首播完暂停；`audio-v5-durations.mjs` 读出 50 首实际时长；tsc/build 通过。

@@ -3,10 +3,9 @@ import ParticleBoombox from './boombox/ParticleBoombox'
 import ParticleKeys from './boombox/ParticleKeys'
 import ParticleFader from './boombox/ParticleFader'
 import ParticleProgress from './boombox/ParticleProgress'
-import { LOVE_ALBUM_TRACKS } from './tracks'
+import type { Track } from './tracks'
 
 const FORMED = () => 1
-const TRACK_COUNT = LOVE_ALBUM_TRACKS.length
 
 function formatTime(seconds: number) {
   const s = Math.max(0, Math.floor(seconds))
@@ -15,18 +14,26 @@ function formatTime(seconds: number) {
 
 interface PlayerOverlayProps {
   albumCover: string
+  tracks: Track[]
   onBack: () => void
   ready?: boolean
 }
 
-export default function PlayerOverlay({ albumCover, onBack, ready = true }: PlayerOverlayProps) {
+export default function PlayerOverlay({
+  albumCover,
+  tracks,
+  onBack,
+  ready = true,
+}: PlayerOverlayProps) {
   const [playing, setPlaying] = useState(true)
   const [time, setTime] = useState(0)
   const [trackIndex, setTrackIndex] = useState(0)
-  const [duration, setDuration] = useState(LOVE_ALBUM_TRACKS[0].duration)
+  const [duration, setDuration] = useState(tracks[0]?.duration ?? 0)
   const [volume, setVolume] = useState(1)
   const audioRef = useRef<HTMLAudioElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const trackCountRef = useRef(tracks.length)
+  trackCountRef.current = tracks.length
   const trackIndexRef = useRef(trackIndex)
   trackIndexRef.current = trackIndex
   const playingRef = useRef(playing)
@@ -46,7 +53,7 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
     }
     const onEnded = () => {
       const i = trackIndexRef.current
-      if (i < TRACK_COUNT - 1) {
+      if (i < trackCountRef.current - 1) {
         setTrackIndex(i + 1)
         setPlaying(true)
       } else {
@@ -71,7 +78,8 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
     const audio = audioRef.current
     if (!audio) return
     let cancelled = false
-    const track = LOVE_ALBUM_TRACKS[trackIndex]
+    const track = tracks[trackIndex]
+    if (!track) return
     setTime(0)
     setDuration(track.duration)
     audio.src = track.src
@@ -89,7 +97,7 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
     return () => {
       cancelled = true
     }
-  }, [trackIndex])
+  }, [trackIndex, tracks])
 
   // 播放时平滑刷新进度
   useEffect(() => {
@@ -163,7 +171,9 @@ export default function PlayerOverlay({ albumCover, onBack, ready = true }: Play
   }
 
   const selectTrack = (index: number) => {
-    const next = ((index % TRACK_COUNT) + TRACK_COUNT) % TRACK_COUNT
+    const count = tracks.length
+    if (count === 0) return
+    const next = ((index % count) + count) % count
     if (next === trackIndexRef.current) {
       const audio = audioRef.current
       if (audio) audio.currentTime = 0

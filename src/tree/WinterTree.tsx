@@ -23,12 +23,11 @@ import { defaultMediaItems } from './media'
 import TreePlayerField from './boombox/TreePlayerField'
 import PlayerOverlay from './PlayerOverlay'
 import TransitionParticles, { type StageRect } from './TransitionParticles'
+import { getAlbumCover, getAlbumTracks, getPlayableAlbumIndices } from './tracks'
 
 type Props = {
   active: boolean
 }
-
-const ALBUM_02_COVER = '/albums/02.webp'
 
 interface SceneProps {
   active: boolean
@@ -136,13 +135,15 @@ export default function WinterTree({ active }: Props) {
   const [mode, setMode] = useState<TreeMode>(() => (skipIntro ? 'FORMED' : 'INTRO'))
   const introTimeRef = useRef(skipIntro ? TREE_CONFIG.intro.totalDuration + 3 : 0)
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(null)
-  const [playerAlbum, setPlayerAlbum] = useState<string | null>(() =>
-    new URLSearchParams(window.location.search).get('player') === '1' ? ALBUM_02_COVER : null
+  const [playerAlbum, setPlayerAlbum] = useState<number | null>(() =>
+    new URLSearchParams(window.location.search).get('player') === '1'
+      ? (getPlayableAlbumIndices()[0] ?? null)
+      : null
   )
   const [boomboxHover, setBoomboxHover] = useState(false)
   const boomboxRef = useRef<HTMLDivElement>(null)
   const [transitionPhase, setTransitionPhase] = useState<'idle' | 'scatter' | 'gather'>('idle')
-  const [transitionAlbum, setTransitionAlbum] = useState<string | null>(null)
+  const [transitionAlbum, setTransitionAlbum] = useState<number | null>(null)
   const [transitionSource, setTransitionSource] = useState<StageRect | null>(null)
   const [hideSelected, setHideSelected] = useState(false)
 
@@ -167,12 +168,12 @@ export default function WinterTree({ active }: Props) {
 
   const handleTapeDragMove = useCallback(
     (clientX: number, clientY: number, albumIndex: number) => {
-      // 目前只有 02《爱你》有音频，可以放进播放器；其他专辑先只做开盒和拖动
-      if (albumIndex !== 1) {
+      // 只有已经接入音频的专辑，磁带才能放进播放器；其余专辑只支持开盒和拖动
+      if (!getAlbumTracks(albumIndex)) {
         setBoomboxHover(false)
         return
       }
-      if (playerAlbum || transitionPhase !== 'idle') return
+      if (playerAlbum !== null || transitionPhase !== 'idle') return
       setBoomboxHover(inBoomboxZone(clientX, clientY))
     },
     [playerAlbum, transitionPhase, inBoomboxZone]
@@ -181,15 +182,15 @@ export default function WinterTree({ active }: Props) {
   const handleTapeRelease = useCallback(
     (clientX: number, clientY: number, albumIndex: number) => {
       setBoomboxHover(false)
-      if (albumIndex !== 1) return
-      if (playerAlbum || transitionPhase !== 'idle' || mode === 'INTRO') return
+      if (!getAlbumTracks(albumIndex)) return
+      if (playerAlbum !== null || transitionPhase !== 'idle' || mode === 'INTRO') return
       if (!inBoomboxZone(clientX, clientY)) return
       const el = boomboxRef.current
       if (!el) return
       const r = el.getBoundingClientRect()
       // 松手在收录机上：进入全屏散开 → 播放器界面满屏聚拢的转场
       setTransitionSource({ x: r.x, y: r.y, width: r.width, height: r.height })
-      setTransitionAlbum(ALBUM_02_COVER)
+      setTransitionAlbum(albumIndex)
       setHideSelected(true)
       setTransitionPhase('scatter')
     },
@@ -198,7 +199,7 @@ export default function WinterTree({ active }: Props) {
 
   const handleTransitionPhaseDone = useCallback((phase: 'scatter' | 'gather') => {
     if (phase === 'scatter') {
-      setPlayerAlbum(ALBUM_02_COVER)
+      setPlayerAlbum(transitionAlbum)
       setSelectedCardIndex(null)
       setHideSelected(false)
       setTransitionPhase('gather')
@@ -207,7 +208,7 @@ export default function WinterTree({ active }: Props) {
       setTransitionAlbum(null)
       setTransitionSource(null)
     }
-  }, [])
+  }, [transitionAlbum])
 
   const handlePlayerBack = useCallback(() => {
     setPlayerAlbum(null)
@@ -254,7 +255,7 @@ export default function WinterTree({ active }: Props) {
 
   // 参考仓库的快捷键：R 重播、Space 散开/聚合、Esc 缩回照片
   useEffect(() => {
-    if (!active || playerAlbum || transitionPhase !== 'idle') return
+    if (!active || playerAlbum !== null || transitionPhase !== 'idle') return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedCardIndex(null)
@@ -269,11 +270,15 @@ export default function WinterTree({ active }: Props) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [active, playerAlbum, transitionPhase, handleReplayIntro, handleToggleDisperse])
 
+  const playerTracks = playerAlbum !== null ? getAlbumTracks(playerAlbum) : undefined
+  const playerCover = playerAlbum !== null ? getAlbumCover(playerAlbum) : null
+  const transitionCover = transitionAlbum !== null ? getAlbumCover(transitionAlbum) : null
+
   return (
     <div className="tree-root">
       <Canvas
         onPointerMissed={() => setSelectedCardIndex(null)}
-        frameloop={active && !playerAlbum ? 'always' : 'never'}
+        frameloop={active && playerAlbum === null ? 'always' : 'never'}
         dpr={QUALITY_PROFILES[quality].dpr}
         gl={{
           antialias: quality === 'high',
@@ -296,11 +301,11 @@ export default function WinterTree({ active }: Props) {
         />
       </Canvas>
 
-      {!playerAlbum && transitionPhase === 'idle' && (
+      {playerAlbum === null && transitionPhase === 'idle' && (
         <div ref={boomboxRef} className={`tree-boombox${boomboxHover ? ' is-hover' : ''}`} />
       )}
 
-      {active && !playerAlbum && (
+      {active && playerAlbum === null && (
         <TreePlayerField
           anchorRef={boomboxRef}
           getProgress={getBoomboxProgress}
@@ -311,7 +316,7 @@ export default function WinterTree({ active }: Props) {
         />
       )}
 
-      {!playerAlbum && transitionPhase === 'idle' && (
+      {playerAlbum === null && transitionPhase === 'idle' && (
         <div className="tree-controls">
           <button type="button" className="tree-btn" onClick={handleReplayIntro}>
             重播星河
@@ -322,19 +327,20 @@ export default function WinterTree({ active }: Props) {
         </div>
       )}
 
-      {playerAlbum && (
+      {playerAlbum !== null && playerTracks && playerCover && (
         <PlayerOverlay
-          albumCover={playerAlbum}
+          albumCover={playerCover}
+          tracks={playerTracks}
           ready={transitionPhase === 'idle'}
           onBack={handlePlayerBack}
         />
       )}
 
-      {transitionPhase !== 'idle' && transitionAlbum && transitionSource && (
+      {transitionPhase !== 'idle' && transitionCover !== null && transitionSource && (
         <TransitionParticles
           phase={transitionPhase}
           sourceRect={transitionSource}
-          albumCover={transitionAlbum}
+          albumCover={transitionCover}
           onPhaseDone={handleTransitionPhaseDone}
         />
       )}

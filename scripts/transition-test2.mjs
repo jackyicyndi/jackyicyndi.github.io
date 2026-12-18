@@ -1,4 +1,4 @@
-// 全屏散开 → 满屏聚拢转场测试
+﻿// 鍏ㄥ睆鏁ｅ紑 鈫?婊″睆鑱氭嫝杞満娴嬭瘯
 import puppeteer from 'puppeteer-core'
 
 const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
@@ -10,7 +10,7 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage()
 await page.setViewport({ width: 1440, height: 900 })
 page.on('pageerror', (e) => console.log('PAGEERROR', e.message))
-await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=1', { waitUntil: 'domcontentloaded' })
+await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=0', { waitUntil: 'domcontentloaded' })
 await new Promise((r) => setTimeout(r, 1000))
 await page.evaluate(() => {
   const el = document.querySelector('.pages')
@@ -48,3 +48,4 @@ try {
 await new Promise((r) => setTimeout(r, 500))
 await page.screenshot({ path: `${OUT}\\full-ready.png` })
 await browser.close()
+

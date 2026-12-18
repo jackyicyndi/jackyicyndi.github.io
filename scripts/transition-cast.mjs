@@ -1,5 +1,4 @@
-// 抓转场帧（CDP screencast）
-import fs from 'node:fs'
+﻿// 鎶撹浆鍦哄抚锛圕DP screencast锛?import fs from 'node:fs'
 import puppeteer from 'puppeteer-core'
 
 const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\trans-frames'
@@ -13,7 +12,7 @@ const browser = await puppeteer.launch({
 })
 const page = await browser.newPage()
 await page.setViewport({ width: 1440, height: 900 })
-await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=1', { waitUntil: 'domcontentloaded' })
+await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=0', { waitUntil: 'domcontentloaded' })
 await new Promise((r) => setTimeout(r, 1000))
 await page.evaluate(() => {
   const el = document.querySelector('.pages')
@@ -42,3 +41,4 @@ console.log('frames:', frames.length)
 const take = frames.slice(0, 130)
 take.forEach((data, i) => fs.writeFileSync(`${OUT}\\f${String(i).padStart(3, '0')}.jpg`, Buffer.from(data, 'base64')))
 await browser.close()
+

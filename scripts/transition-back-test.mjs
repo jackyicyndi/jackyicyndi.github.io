@@ -1,5 +1,4 @@
-// 全屏转场后：返回重置检查
-import puppeteer from 'puppeteer-core'
+﻿// 鍏ㄥ睆杞満鍚庯細杩斿洖閲嶇疆妫€鏌?import puppeteer from 'puppeteer-core'
 
 const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
 const browser = await puppeteer.launch({
@@ -10,7 +9,7 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage()
 await page.setViewport({ width: 1440, height: 900 })
 page.on('pageerror', (e) => console.log('PAGEERROR', e.message))
-await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=1', { waitUntil: 'domcontentloaded' })
+await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=0', { waitUntil: 'domcontentloaded' })
 await new Promise((r) => setTimeout(r, 1000))
 await page.evaluate(() => {
   const el = document.querySelector('.pages')
@@ -39,3 +38,4 @@ console.log(
 )
 await page.screenshot({ path: `${OUT}\\back-reset.png` })
 await browser.close()
+

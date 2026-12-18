@@ -1,5 +1,4 @@
-// 真实流程（含用户拖动松手手势）下自动播放检查，不强制允许自动播放
-import puppeteer from 'puppeteer-core'
+﻿// 鐪熷疄娴佺▼锛堝惈鐢ㄦ埛鎷栧姩鏉炬墜鎵嬪娍锛変笅鑷姩鎾斁妫€鏌ワ紝涓嶅己鍒跺厑璁歌嚜鍔ㄦ挱鏀?import puppeteer from 'puppeteer-core'
 
 const browser = await puppeteer.launch({
   executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -9,7 +8,7 @@ const browser = await puppeteer.launch({
 })
 const page = await browser.newPage()
 page.on('pageerror', (e) => console.log('PAGEERROR', e.message))
-await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=1', { waitUntil: 'domcontentloaded' })
+await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=0', { waitUntil: 'domcontentloaded' })
 await new Promise((r) => setTimeout(r, 1000))
 await page.evaluate(() => {
   const el = document.querySelector('.pages')
@@ -40,3 +39,4 @@ console.log(
   })
 )
 await browser.close()
+

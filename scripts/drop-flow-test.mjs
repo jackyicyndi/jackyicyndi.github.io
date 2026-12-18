@@ -1,4 +1,4 @@
-// 端到端：开盒保持旋转 → 拖磁带到树底收录机 → 进入播放器 → 返回重置
+﻿// 绔埌绔細寮€鐩掍繚鎸佹棆杞?鈫?鎷栫甯﹀埌鏍戝簳鏀跺綍鏈?鈫?杩涘叆鎾斁鍣?鈫?杩斿洖閲嶇疆
 import puppeteer from 'puppeteer-core'
 
 const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
@@ -10,7 +10,7 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage()
 await page.setViewport({ width: 1440, height: 900 })
 page.on('pageerror', (e) => console.log('PAGEERROR', e.message))
-await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=1', { waitUntil: 'domcontentloaded' })
+await page.goto('http://127.0.0.1:5173/?skipIntro=1&openCard=0', { waitUntil: 'domcontentloaded' })
 await new Promise((r) => setTimeout(r, 1000))
 await page.evaluate(() => {
   const el = document.querySelector('.pages')
@@ -22,7 +22,7 @@ await page.screenshot({ path: `${OUT}\\drop-open-1.png` })
 await new Promise((r) => setTimeout(r, 2500))
 await page.screenshot({ path: `${OUT}\\drop-open-2.png` })
 
-// 拖小磁带（盒子中间）到树底收录机
+// 鎷栧皬纾佸甫锛堢洅瀛愪腑闂达級鍒版爲搴曟敹褰曟満
 await page.mouse.move(720, 427)
 await page.mouse.down()
 await page.mouse.move(715, 520, { steps: 6 })
@@ -45,3 +45,4 @@ if (entered) {
   console.log('overlay after back:', (await page.$$('.player-overlay')).length)
 }
 await browser.close()
+

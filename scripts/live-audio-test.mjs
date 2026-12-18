@@ -1,4 +1,4 @@
-// 线上验证：爱你这张专辑的真实音频在完整拖动流程下自动播放
+﻿// 绾夸笂楠岃瘉锛氱埍浣犺繖寮犱笓杈戠殑鐪熷疄闊抽鍦ㄥ畬鏁存嫋鍔ㄦ祦绋嬩笅鑷姩鎾斁
 import puppeteer from 'puppeteer-core'
 
 const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
@@ -10,7 +10,7 @@ const browser = await puppeteer.launch({
 })
 const page = await browser.newPage()
 page.on('pageerror', (e) => console.log('PAGEERROR', e.message))
-await page.goto('https://jackyicyndi.github.io/?skipIntro=1&openCard=1', { waitUntil: 'domcontentloaded', timeout: 90000 })
+await page.goto('https://jackyicyndi.github.io/?skipIntro=1&openCard=0', { waitUntil: 'domcontentloaded', timeout: 90000 })
 await new Promise((r) => setTimeout(r, 1500))
 await page.evaluate(() => {
   const el = document.querySelector('.pages')
@@ -43,3 +43,4 @@ console.log(
 )
 await page.screenshot({ path: `${OUT}\\live-audio-player.png` })
 await browser.close()
+
