@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { KEYS_BOUNDS, buildKeys } from './keysShape'
+import { getEffectDpr } from '../../lib/deviceProfile'
 
 type Props = {
   playing: boolean
@@ -27,7 +28,7 @@ export default function ParticleKeys({ playing, onKey }: Props) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = getEffectDpr()
     let W = 1
     let H = 1
     let raf = 0

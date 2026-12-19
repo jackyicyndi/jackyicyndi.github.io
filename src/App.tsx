@@ -13,6 +13,31 @@ const topRow = links.slice(0, 4)
 const bottomRow = links.slice(4)
 
 function Chip({ link }: { link: (typeof links)[number] }) {
+  const [flipped, setFlipped] = useState(false)
+
+  if (link.flip) {
+    const backLabel = link.backLabel ?? '维护中😎'
+    return (
+      <button
+        type="button"
+        className={`chip chip-flip${flipped ? ' is-flipped' : ''}`}
+        onClick={() => setFlipped((value) => !value)}
+        aria-pressed={flipped}
+        aria-label={flipped ? backLabel : link.label}
+      >
+        <span className="chip-flip-inner" aria-hidden="true">
+          <span className="chip-face chip-front">
+            <img src={link.icon} alt="" width={15} height={15} loading="lazy" decoding="async" />
+            <span>{link.label}</span>
+          </span>
+          <span className="chip-face chip-back">
+            <span>{backLabel}</span>
+          </span>
+        </span>
+      </button>
+    )
+  }
+
   return (
     <a className="chip" href={link.href} target="_blank" rel="noreferrer">
       <img src={link.icon} alt="" width={15} height={15} loading="lazy" decoding="async" />

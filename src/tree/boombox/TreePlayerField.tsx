@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
+import { getEffectDpr } from '../../lib/deviceProfile'
 import {
   BOOMBOX_ALPHA_SCALE,
   BOOMBOX_BOUNDS,
@@ -64,7 +65,7 @@ export default function TreePlayerField({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = getEffectDpr()
     let W = 1
     let H = 1
     let raf = 0

@@ -13,6 +13,8 @@ const ROW_OPACITY = [0.55, 1, 1, 0.28]
 // 60 张照片拼成一张 10×6 的雪碧图，整页只请求一次
 const SPRITE_COLS = 10
 const SPRITE_ROWS = 6
+// 雪碧图文件名固定；更新照片后改版本号，避免浏览器继续用旧缓存。
+const SPRITE_URL = '/sprite.webp?v=20261219-02'
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
@@ -185,7 +187,7 @@ export default function PhotoStream({ photos }: Props) {
                 width: `${geom.itemW}px`,
                 height: `${geom.itemH}px`,
                 marginRight: `${geom.step - geom.itemW}px`,
-                backgroundImage: 'url(/sprite.webp)',
+                backgroundImage: `url(${SPRITE_URL})`,
                 backgroundSize: `${spriteW}px ${spriteH}px`,
                 backgroundPosition: `${-(photoIndex % SPRITE_COLS) * geom.itemW}px ${
                   -Math.floor(photoIndex / SPRITE_COLS) * geom.itemH

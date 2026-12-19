@@ -1,10 +1,12 @@
 """把原始照片批量导入为站点用的 240x312 webp（居中裁成 3:4）。"""
 
+import json
 from pathlib import Path
 
 from PIL import Image, ImageOps
 
-SRC = Path(r"E:\Desktop\60")
+SRC = Path(r"E:\Desktop\网页\60")
+ORDER_FILE = Path(__file__).resolve().parent / "photo-order.json"
 DST = Path(__file__).resolve().parent.parent / "public" / "photos"
 
 TW, TH = 240, 312
@@ -26,8 +28,18 @@ def crop_34(im: Image.Image) -> Image.Image:
 
 
 def main() -> None:
-    files = sorted(SRC.glob("*.jpg")) + sorted(SRC.glob("*.jpeg")) + sorted(SRC.glob("*.png"))
-    files = files[:60]
+    if ORDER_FILE.exists():
+        names = json.loads(ORDER_FILE.read_text(encoding="utf-8"))
+        files = [SRC / name for name in names]
+        missing = [str(path) for path in files if not path.exists()]
+        if missing:
+            raise SystemExit("photo-order.json 里有找不到的图片：" + "\n".join(missing))
+    else:
+        files = (
+            sorted(SRC.glob("*.jpg"))
+            + sorted(SRC.glob("*.jpeg"))
+            + sorted(SRC.glob("*.png"))
+        )[:60]
     if not files:
         raise SystemExit(f"没有找到图片：{SRC}")
 

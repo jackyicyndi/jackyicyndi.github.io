@@ -6,29 +6,24 @@ export type ResolvedQuality = 'smooth' | 'high';
 
 export const QUALITY_PROFILES = {
   high: {
-    foliage: 82000,
+    foliage: 74000,
     foliageSizeBoost: 1.0,
-    milkyStars: 5200,
-    skyStars: 3800,
-    snow: 1400,
-    dpr: [1, 2] as [number, number],
+    milkyStars: 4600,
+    skyStars: 3200,
+    snow: 1200,
+    dpr: [1, 1.75] as [number, number],
   },
   smooth: {
-    foliage: 48000,
-    foliageSizeBoost: 1.15,
-    milkyStars: 3200,
-    skyStars: 2400,
-    snow: 900,
-    dpr: [1, 2] as [number, number],
+    foliage: 32000,
+    foliageSizeBoost: 1.17,
+    milkyStars: 2200,
+    skyStars: 1600,
+    snow: 650,
+    dpr: [1, 1.35] as [number, number],
   },
 } as const;
 
-export function detectIsMobileDevice(): boolean {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
-  const uaMobile = /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent);
-  const coarse = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
-  return uaMobile || (coarse && window.innerWidth <= 1024) || window.innerWidth <= 640;
-}
+export { detectIsMobileDevice } from '../../lib/deviceProfile';
 
 export const TREE_CONFIG = {
   tree: {

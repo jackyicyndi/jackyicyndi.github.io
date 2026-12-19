@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { FADER_BOUNDS, buildFader } from './faderShape'
+import { getEffectDpr } from '../../lib/deviceProfile'
 
 type Props = {
   value: number
@@ -26,7 +27,7 @@ export default function ParticleFader({ value, onChange, disabled = false }: Pro
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = getEffectDpr()
     let W = 1
     let H = 1
     let raf = 0

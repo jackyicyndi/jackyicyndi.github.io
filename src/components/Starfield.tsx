@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { getEffectDpr } from '../lib/deviceProfile'
 
 type Star = {
   x: number
@@ -32,7 +33,7 @@ export default function Starfield({ paused = false, hidden = false }: { paused?:
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = getEffectDpr()
     let w = 0
     let h = 0
     let stars: Star[] = []

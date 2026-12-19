@@ -120,7 +120,13 @@ function ChristmasExperience({
         frameBufferType={quality === 'smooth' ? THREE.HalfFloatType : THREE.FloatType}
         multisampling={0}
       >
-        <Bloom luminanceThreshold={0.76} luminanceSmoothing={0.38} intensity={0.82} radius={0.58} mipmapBlur />
+        <Bloom
+          luminanceThreshold={quality === 'smooth' ? 0.82 : 0.79}
+          luminanceSmoothing={0.38}
+          intensity={quality === 'smooth' ? 0.5 : 0.66}
+          radius={quality === 'smooth' ? 0.45 : 0.52}
+          mipmapBlur
+        />
         <Vignette eskil={false} offset={0.22} darkness={0.76} />
       </EffectComposer>
     </>
@@ -287,7 +293,7 @@ export default function WinterTree({ active }: Props) {
             antialias: quality === 'high',
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.02,
+            toneMappingExposure: quality === 'smooth' ? 0.92 : 0.96,
           }}
         >
           <ChristmasExperience

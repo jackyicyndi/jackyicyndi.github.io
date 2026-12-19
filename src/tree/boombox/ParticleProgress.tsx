@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { getEffectDpr } from '../../lib/deviceProfile'
 
 type Props = {
   progress: number
@@ -42,7 +43,7 @@ export default function ParticleProgress({ progress, getPulse, getSpectrum }: Pr
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = getEffectDpr()
     let W = 1
     let H = 1
     let raf = 0

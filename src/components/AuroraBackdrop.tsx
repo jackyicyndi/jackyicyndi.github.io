@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { colorToCss, type RGB } from '../lib/albumColor'
 import { auroraPlayback } from '../lib/auroraPlayback'
+import { detectIsMobileDevice } from '../lib/deviceProfile'
 
 type AuroraBlob = {
   x: number
@@ -48,7 +49,10 @@ function seededRand(i: number, salt: number) {
   return v - Math.floor(v)
 }
 
-const PARTICLES = Array.from({ length: 150 }, (_, i) => ({
+const AURORA_PARTICLE_COUNT =
+  typeof window !== 'undefined' && detectIsMobileDevice() ? 90 : 120
+
+const PARTICLES = Array.from({ length: AURORA_PARTICLE_COUNT }, (_, i) => ({
   x: 0.04 + seededRand(i, 1.1) * 0.92,
   y: 0.04 + seededRand(i, 2.7) * 0.92,
   phase: seededRand(i, 4.1) * TAU,

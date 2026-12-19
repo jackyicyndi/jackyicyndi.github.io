@@ -21,11 +21,18 @@ export const albums: string[] = Array.from(
 export type LinkItem = {
   label: string
   icon: string
-  href: string
+  href?: string
+  flip?: boolean
+  backLabel?: string
 }
 
 export const links: LinkItem[] = [
-  { label: 'jacky 微博', icon: '/icons/sinaweibo.svg', href: 'https://weibo.com/u/7844893932' },
+  {
+    label: 'jacky 微博',
+    icon: '/icons/sinaweibo.svg',
+    flip: true,
+    backLabel: '维护中😎',
+  },
   { label: '王心凌微博', icon: '/icons/sinaweibo.svg', href: 'https://weibo.com/u/1504965390' },
   {
     label: '王心凌工作室',

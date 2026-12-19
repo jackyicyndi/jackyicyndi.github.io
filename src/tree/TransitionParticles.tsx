@@ -9,6 +9,7 @@ import {
   boomboxSparkle,
   buildBoomboxPoints,
 } from './boombox/shape'
+import { detectIsMobileDevice, getEffectDpr } from '../lib/deviceProfile'
 
 export type StageRect = { x: number; y: number; width: number; height: number }
 type Phase = 'scatter' | 'gather'
@@ -75,7 +76,13 @@ export default function TransitionParticles({
   onPhaseDone,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const points = useMemo(() => buildBoomboxPoints(), [])
+  const points = useMemo(() => {
+    const all = buildBoomboxPoints()
+    // 桌面端少画约 1/4 的点，手机端再降一档到一半，减轻转场峰值压力。
+    return detectIsMobileDevice()
+      ? all.filter((_, i) => i % 2 === 0)
+      : all.filter((_, i) => i % 4 !== 3)
+  }, [])
   // 每个粒子散开后的满屏归一化坐标（0..1），全程固定不变
   const scatter = useMemo(
     () =>
@@ -137,7 +144,7 @@ export default function TransitionParticles({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = getEffectDpr()
     let W = 1
     let H = 1
     let raf = 0
