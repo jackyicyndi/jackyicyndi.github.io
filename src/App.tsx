@@ -5,7 +5,6 @@ import AuroraBackdrop from './components/AuroraBackdrop'
 import TreeLoading from './components/TreeLoading'
 import { MONSTER_WHALE_URL } from './components/monsterAssets'
 import { links, photos, site } from './content'
-import { BGM_URL, BGM_VOLUME, PLAYER_OPEN_EVENT } from './lib/bgm'
 import { loadTreePage } from './tree/loadTreePage'
 
 const WinterTree = lazy(loadTreePage)
@@ -52,66 +51,6 @@ export default function App() {
   const treePageRef = useRef<HTMLElement>(null)
   const [treeMounted, setTreeMounted] = useState(false)
   const [treeActive, setTreeActive] = useState(false)
-
-  // 进入网站后循环播放入场 BGM；浏览器拦截自动播放时，首次交互后再开始。
-  // 进入播放器页时由 PlayerOverlay 发出事件停止，之后不会自动恢复。
-  useEffect(() => {
-    const audio = new Audio(BGM_URL)
-    audio.loop = true
-    audio.preload = 'auto'
-    audio.volume = BGM_VOLUME
-    let stopped = false
-    let starting = false
-
-    const removeUnlockListeners = () => {
-      window.removeEventListener('pointerdown', tryPlay)
-      window.removeEventListener('touchstart', tryPlay)
-      window.removeEventListener('touchend', tryPlay)
-      window.removeEventListener('keydown', tryPlay)
-      window.removeEventListener('wheel', tryPlay)
-      window.removeEventListener('scroll', tryPlay, true)
-    }
-
-    const tryPlay = () => {
-      if (stopped || starting || !audio.paused) return
-      starting = true
-      const playPromise = audio.play()
-      playPromise.then(
-        () => {
-          starting = false
-          removeUnlockListeners()
-        },
-        () => {
-          starting = false
-        },
-      )
-    }
-
-    const onPlayerOpen = () => {
-      stopped = true
-      removeUnlockListeners()
-      audio.pause()
-    }
-
-    window.addEventListener('pointerdown', tryPlay, { passive: true })
-    window.addEventListener('touchstart', tryPlay, { passive: true })
-    window.addEventListener('touchend', tryPlay, { passive: true })
-    window.addEventListener('keydown', tryPlay)
-    window.addEventListener('wheel', tryPlay, { passive: true })
-    window.addEventListener('scroll', tryPlay, true)
-    window.addEventListener(PLAYER_OPEN_EVENT, onPlayerOpen)
-
-    tryPlay()
-
-    return () => {
-      stopped = true
-      removeUnlockListeners()
-      window.removeEventListener(PLAYER_OPEN_EVENT, onPlayerOpen)
-      audio.pause()
-      audio.removeAttribute('src')
-      audio.load()
-    }
-  }, [])
 
   const goToPage = (index: number) => {
     const el = pagesRef.current
