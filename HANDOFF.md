@@ -421,3 +421,10 @@ npm run preview    # 预览构建产物
 - `src/tree/tracks.ts` 现在只保留这五张的 50 首曲目；其余 12 张专辑仍可开盒，但磁带不会进入播放器，等后续上传。
 - 源目录中 `Red Cyndi 2008新歌+精選`、`美麗的日子`、`閃耀 2005（新歌+節奏精選）` 三张未重制；其余源专辑已经是 V7，本次按用户要求只上传前五张。
 - 以下载源仍为 `E:\Desktop\歌曲`；脚本里剩余硬编码的 C 盘工作路径也一并改为 E 盘路径。
+
+## 2026-12-19（三十）补齐剩余 12 张专辑音频：17 张全部可播放
+
+- 按 `E:\Desktop\歌曲` 补齐剩余 12 张：`02 爱你`、`03 Honey`、`04 闪耀 2005`、`06 Magic Cyndi`、`07 Red Cyndi`、`08 美丽的日子`、`09 心电心`、`11 爱不爱`、`12 第10个王心凌`、`13 敢要敢不要`、`15 My!Cyndi!`、`17 Fly Cyndi`。
+- 其中 `04 闪耀 2005`、`07 Red Cyndi 2008`、`08 美麗的日子` 使用未重制的 V5；其余 14 张使用新的 V7。
+- 站点 `public/audio` 现在共 17 个专辑目录、170 首音频、约 536.8MB；`scripts/audio-durations.json` 与 `src/tree/tracks.ts` 已重新生成。
+- 验证：`node scripts/audio-all-durations.mjs` 读取 170 首时长为 0 失败；`node scripts/multi-album-drop-test.mjs` 17 张全部拖入播放器并开始播放（FAILURES 0）；tsc/build 通过。
