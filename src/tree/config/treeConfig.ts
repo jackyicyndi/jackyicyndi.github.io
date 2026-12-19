@@ -65,6 +65,8 @@ export const TREE_CONFIG = {
   // 10.2-11.8s: Crystal Glass Galaxy Orb ignites at summit with anamorphic sunburst
   // 11.8-14.2s: Uninterrupted pull-back reveal into hero framing & curated gallery unfurl
   intro: {
+    // INTRO 时间轴按 1.2 倍速推进，实际约 14.2 / 1.2 ≈ 11.8 秒完成。
+    timeScale: 1.2,
     originEnd: 1.8,
     diskRotateEnd: 4.5,
     upwardGrowEnd: 10.2,

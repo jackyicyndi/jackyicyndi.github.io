@@ -151,7 +151,7 @@ export function CameraDirector({
     if (mode === 'INTRO') {
       formedElapsedRef.current = 0;
       if (!freezeIntro) {
-        introTimeRef.current += clampedDelta;
+        introTimeRef.current += clampedDelta * TREE_CONFIG.intro.timeScale;
       }
       const t = introTimeRef.current;
 
@@ -193,7 +193,7 @@ export function CameraDirector({
     }
 
     if (introTimeRef.current < TREE_CONFIG.intro.totalDuration + 3.0) {
-      introTimeRef.current += clampedDelta;
+      introTimeRef.current += clampedDelta * TREE_CONFIG.intro.timeScale;
     }
     if (mode === 'FORMED') {
       formedElapsedRef.current += clampedDelta;
