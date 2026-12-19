@@ -7,7 +7,7 @@ import TrackSwitcher from './TrackSwitcher'
 import type { Track } from './tracks'
 import { extractDominantColor, type RGB } from '../lib/albumColor'
 import { auroraPlayback } from '../lib/auroraPlayback'
-import { PLAYER_CLOSE_EVENT, PLAYER_OPEN_EVENT } from '../lib/bgm'
+import { PLAYER_OPEN_EVENT } from '../lib/bgm'
 
 const FORMED = () => 1
 
@@ -64,12 +64,9 @@ export default function PlayerOverlay({
   } | null>(null)
   const graphCleanupTimerRef = useRef<number | null>(null)
 
-  // 播放器页出现时停止首页/树页的 BGM，让位给当前专辑音频；离开后只恢复 BGM 按钮，不自动播放。
+  // 播放器页出现时停止首页/树页的 BGM，让位给当前专辑音频。
   useEffect(() => {
     window.dispatchEvent(new Event(PLAYER_OPEN_EVENT))
-    return () => {
-      window.dispatchEvent(new Event(PLAYER_CLOSE_EVENT))
-    }
   }, [])
 
   // 音频事件：元数据校准时长；一首播完自动下一首；整张最后一首播完自动暂停

@@ -146,50 +146,6 @@ a {
   top: clamp(14px, 3vh, 26px);
 }
 
-/* 入场 BGM 开关：固定在左上角，进入播放器页时隐藏 */
-.bgm-toggle {
-  position: fixed;
-  top: clamp(14px, 3vh, 26px);
-  left: clamp(14px, 2.4vw, 24px);
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(10, 18, 36, 0.72);
-  color: rgba(230, 238, 255, 0.86);
-  font-family: inherit;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  line-height: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.bgm-toggle:hover {
-  background: rgba(120, 150, 255, 0.16);
-  border-color: rgba(160, 190, 255, 0.5);
-  color: #fff;
-}
-
-.bgm-toggle.is-off {
-  color: rgba(230, 238, 255, 0.56);
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(10, 18, 36, 0.5);
-}
-
-.bgm-toggle:focus-visible {
-  outline: 1px dashed rgba(255, 190, 120, 0.65);
-  outline-offset: 3px;
-}
-
 /* 首页向下按钮：直接使用中间那只蓝色小怪物 */
 .page-nav.down {
   width: clamp(58px, 5.4vw, 76px);
