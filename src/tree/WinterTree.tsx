@@ -23,7 +23,7 @@ import { defaultMediaItems } from './media'
 import TreePlayerField from './boombox/TreePlayerField'
 import PlayerOverlay from './PlayerOverlay'
 import TransitionParticles, { type StageRect } from './TransitionParticles'
-import { getAlbumCover, getAlbumTape, getAlbumTracks, getPlayableAlbumIndices } from './tracks'
+import { getAlbumCover, getAlbumTape, getAlbumTitle, getAlbumTracks, getPlayableAlbumIndices } from './tracks'
 
 type Props = {
   active: boolean
@@ -271,6 +271,7 @@ export default function WinterTree({ active }: Props) {
   }, [active, playerAlbum, transitionPhase, handleReplayIntro, handleToggleDisperse])
 
   const playerTracks = playerAlbum !== null ? getAlbumTracks(playerAlbum) : undefined
+  const playerTitle = playerAlbum !== null ? getAlbumTitle(playerAlbum) : undefined
   const playerCover = playerAlbum !== null ? getAlbumCover(playerAlbum) : null
   const playerTape = playerAlbum !== null ? getAlbumTape(playerAlbum) : null
   const transitionTape = transitionAlbum !== null ? getAlbumTape(transitionAlbum) : null
@@ -330,8 +331,9 @@ export default function WinterTree({ active }: Props) {
         </div>
       )}
 
-      {playerAlbum !== null && playerTracks && playerCover && playerTape && (
+      {playerAlbum !== null && playerTracks && playerTitle && playerCover && playerTape && (
         <PlayerOverlay
+          albumTitle={playerTitle}
           albumCover={playerCover}
           albumTape={playerTape}
           tracks={playerTracks}

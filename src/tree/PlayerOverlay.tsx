@@ -3,6 +3,7 @@ import ParticleBoombox from './boombox/ParticleBoombox'
 import ParticleKeys from './boombox/ParticleKeys'
 import ParticleFader from './boombox/ParticleFader'
 import ParticleProgress from './boombox/ParticleProgress'
+import TrackSwitcher from './TrackSwitcher'
 import type { Track } from './tracks'
 import { extractDominantColor, type RGB } from '../lib/albumColor'
 import { auroraPlayback } from '../lib/auroraPlayback'
@@ -15,6 +16,7 @@ function formatTime(seconds: number) {
 }
 
 interface PlayerOverlayProps {
+  albumTitle: string
   albumCover: string
   albumTape: string
   tracks: Track[]
@@ -23,6 +25,7 @@ interface PlayerOverlayProps {
 }
 
 export default function PlayerOverlay({
+  albumTitle,
   albumCover,
   albumTape,
   tracks,
@@ -32,6 +35,7 @@ export default function PlayerOverlay({
   const [playing, setPlaying] = useState(true)
   const [time, setTime] = useState(0)
   const [trackIndex, setTrackIndex] = useState(0)
+  const [browseIndex, setBrowseIndex] = useState(0)
   const [duration, setDuration] = useState(tracks[0]?.duration ?? 0)
   const [volume, setVolume] = useState(0.2)
   const [albumColor, setAlbumColor] = useState<RGB | null>(null)
@@ -41,6 +45,8 @@ export default function PlayerOverlay({
   trackCountRef.current = tracks.length
   const trackIndexRef = useRef(trackIndex)
   trackIndexRef.current = trackIndex
+  const browseIndexRef = useRef(browseIndex)
+  browseIndexRef.current = browseIndex
   const playingRef = useRef(playing)
   playingRef.current = playing
   const durationRef = useRef(duration)
@@ -72,6 +78,7 @@ export default function PlayerOverlay({
       if (i < trackCountRef.current - 1) {
         setTrackIndex(i + 1)
         setPlaying(true)
+        if (browseIndexRef.current === i) setBrowseIndex(i + 1)
       } else {
         setTime(durationRef.current)
         setPlaying(false)
@@ -326,6 +333,7 @@ export default function PlayerOverlay({
     const count = tracks.length
     if (count === 0) return
     const next = ((index % count) + count) % count
+    setBrowseIndex(next)
     if (next === trackIndexRef.current) {
       const audio = audioRef.current
       if (audio) audio.currentTime = 0
@@ -333,6 +341,29 @@ export default function PlayerOverlay({
       return
     }
     setTrackIndex(next)
+  }
+
+  // 点击下方歌名栏：切到该曲并播放；点击正在播放的歌则只把它移回中间/继续播放
+  const playFromList = (index: number) => {
+    const count = tracks.length
+    if (count === 0) return
+    const next = Math.max(0, Math.min(count - 1, index))
+    setBrowseIndex(next)
+    if (next !== trackIndexRef.current) {
+      setTrackIndex(next)
+      setPlaying(true)
+      return
+    }
+    const audio = audioRef.current
+    if (!audio || playingRef.current) return
+    const graph = audioGraphRef.current
+    if (graph && graph.ctx.state !== 'running') graph.ctx.resume().catch(() => {})
+    if (durationRef.current > 0 && audio.currentTime >= durationRef.current - 0.05) {
+      audio.currentTime = 0
+      setTime(0)
+    }
+    setPlaying(true)
+    audio.play().catch(() => setPlaying(false))
   }
 
   const handleKey = (index: number) => {
@@ -391,7 +422,17 @@ export default function PlayerOverlay({
         </div>
 
         <div className="player-button-row">
-          <ParticleKeys playing={playing} onKey={handleKey} />
+          <div className="player-button-stack">
+            <ParticleKeys playing={playing} onKey={handleKey} />
+            <TrackSwitcher
+              albumTitle={albumTitle}
+              tracks={tracks}
+              currentIndex={trackIndex}
+              focusIndex={browseIndex}
+              onFocusChange={setBrowseIndex}
+              onPlay={playFromList}
+            />
+          </div>
           <ParticleFader value={volume} onChange={setVolume} disabled={!ready} />
         </div>
       </div>

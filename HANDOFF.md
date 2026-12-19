@@ -428,3 +428,15 @@ npm run preview    # 预览构建产物
 - 其中 `04 闪耀 2005`、`07 Red Cyndi 2008`、`08 美麗的日子` 使用未重制的 V5；其余 14 张使用新的 V7。
 - 站点 `public/audio` 现在共 17 个专辑目录、170 首音频、约 536.8MB；`scripts/audio-durations.json` 与 `src/tree/tracks.ts` 已重新生成。
 - 验证：`node scripts/audio-all-durations.mjs` 读取 170 首时长为 0 失败；`node scripts/multi-album-drop-test.mjs` 17 张全部拖入播放器并开始播放（FAILURES 0）；tsc/build 通过。
+
+## 2026-12-19（三十一）播放器歌名切换栏；曲目与专辑名转繁体
+
+- 新增 `src/tree/TrackSwitcher.tsx`：播放器按键下方、推子左侧新增两行纯文字界面（无边框/底板）：
+  - 第一行专辑名；第二行三首歌名横向切换栏。
+  - 中间当前/浏览目标字号大一号；当前播放歌曲暖金色高亮，颜色与进度条一致。
+  - 横向拖动只改变浏览位置，松手吸附，**不自动切歌**；点击歌名才播放并居中。拖动阈值避免误触。
+  - 播放/暂停、上一首/下一首、自动下一首时高亮同步；第一首/最后一首两侧留空；桌面端长歌名自动换两行。
+- `PlayerOverlay` 新增 `albumTitle` 和大厅浏览状态 `browseIndex`；`WinterTree` 从 `getAlbumTitle` 传入当前专辑名。
+- 专辑名、170 首歌名全部转换为繁体（OpenCC，标准繁体用字），并重新生成 17 张盒内页 `lidback-XX.webp` 曲目表；专辑封面原图不动。
+- 校验显示名中不含 `-王心凌`、`(V7)/(V5)/(V0)` 等前后缀。
+- 验证：拖动后音频 `src` 不变、点击后切歌播放；桌面/手机竖屏/手机横屏/超长歌名布局通过；tsc/build 通过。

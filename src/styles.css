@@ -490,6 +490,10 @@ a {
     animation: none;
   }
 
+  .player-track-item.is-focused.is-current {
+    animation: none;
+  }
+
   .tree-loading-monster {
     opacity: 0.85;
   }
@@ -671,21 +675,172 @@ a {
 /* 5 个光粒子实体按键（透明 HTML 热区在上面） */
 .player-button-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   gap: clamp(8px, 1.5vw, 18px);
   width: 100%;
   flex: 0 0 auto;
 }
 
-.player-keys {
-  position: relative;
+.player-button-stack {
   flex: 1 1 460px;
   min-width: 0;
   max-width: 460px;
-  width: auto;
-  aspect-ratio: 1 / 0.17;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(8px, 1.2vh, 13px);
+}
+
+.player-keys {
+  position: relative;
+  width: 100%;
+  max-width: none;
   margin: 0;
+  flex: 0 0 auto;
+  aspect-ratio: 1 / 0.17;
+}
+
+/* 播放器下方：专辑名一行 + 三首歌名切换栏。只有文字，没有边框/底板。 */
+.player-track-panel {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+
+.player-album-name {
+  width: 100%;
+  min-height: 1.2em;
+  text-align: center;
+  font-size: clamp(11px, 0.95vw, 13px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  color: rgba(218, 227, 245, 0.68);
+  text-shadow: 0 0 14px rgba(140, 175, 255, 0.16);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-track-switcher {
+  position: relative;
+  width: 100%;
+  height: clamp(36px, 2.8vw, 40px);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.player-track-switcher.is-dragging {
+  cursor: grabbing;
+}
+
+.player-track-rail {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  will-change: transform;
+  transition: transform 0.28s cubic-bezier(0.22, 0.7, 0.24, 1);
+}
+
+.player-track-switcher.is-dragging .player-track-rail {
+  transition: none;
+}
+
+.player-track-item {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  color: rgba(212, 230, 255, 0.46);
+  font-family: inherit;
+  font-size: clamp(11px, 0.86vw, 12.5px);
+  font-weight: 450;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    color 0.28s ease,
+    font-size 0.28s ease,
+    text-shadow 0.28s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.player-track-item:hover {
+  color: rgba(226, 236, 255, 0.72);
+}
+
+.player-track-item.is-current {
+  color: rgba(255, 199, 137, 0.92);
+  text-shadow: 0 0 10px rgba(255, 170, 90, 0.34);
+}
+
+.player-track-item.is-focused {
+  font-size: clamp(14px, 1.15vw, 16px);
+  font-weight: 600;
+  color: rgba(255, 231, 202, 0.94);
+}
+
+@media (min-width: 641px) {
+  .player-track-item.is-focused {
+    white-space: normal;
+    line-height: 1.12;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+}
+
+.player-track-item.is-focused.is-current {
+  color: #ffd39a;
+  text-shadow:
+    0 0 10px rgba(255, 173, 102, 0.52),
+    0 0 24px rgba(255, 148, 68, 0.22);
+  animation: player-current-shimmer 3.6s ease-in-out infinite;
+}
+
+.player-track-item:focus-visible {
+  outline: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+@keyframes player-current-shimmer {
+  0%,
+  100% {
+    text-shadow:
+      0 0 10px rgba(255, 173, 102, 0.46),
+      0 0 22px rgba(255, 148, 68, 0.18);
+  }
+  50% {
+    text-shadow:
+      0 0 13px rgba(255, 194, 126, 0.62),
+      0 0 28px rgba(255, 160, 82, 0.28);
+  }
 }
 
 .player-fader {
@@ -773,8 +928,12 @@ a {
     gap: 8px;
   }
 
-  .player-keys {
+  .player-button-stack {
     max-width: 430px;
+  }
+
+  .player-track-switcher {
+    height: 26px;
   }
 }
 
@@ -788,5 +947,21 @@ a {
     width: 43px;
     height: 86px;
     aspect-ratio: auto;
+  }
+
+  .player-button-stack {
+    gap: 5px;
+  }
+
+  .player-album-name {
+    font-size: 10px;
+  }
+
+  .player-track-switcher {
+    height: 22px;
+  }
+
+  .player-track-item.is-focused {
+    font-size: 13px;
   }
 }
