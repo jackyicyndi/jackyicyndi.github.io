@@ -19,7 +19,7 @@ for (const c of cases) {
     return { vw: innerWidth, vh: innerHeight, keys: rect('.player-keys'), fader: rect('.player-fader'), row: rect('.player-button-row'), controls: rect('.player-controls'), progress: rect('.player-progress-wrap') }
   })
   console.log(c.name, JSON.stringify(info))
-  await page.screenshot({ path: `C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\particle-fader-${c.name}.png` })
+  await page.screenshot({ path: `E:\\DeepSeekHarness\\site-artifacts\\workspace\\particle-fader-${c.name}.png` })
   await page.close()
 }
 await browser.close()

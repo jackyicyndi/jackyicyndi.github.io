@@ -2,7 +2,7 @@
 import puppeteer from 'puppeteer-core'
 
 const TARGET = 'https://jackyicyndi.github.io/'
-const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\edge-check.png'
+const OUT = 'E:\\DeepSeekHarness\\site-artifacts\\workspace\\edge-check.png'
 
 const browser = await puppeteer.launch({
   executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',

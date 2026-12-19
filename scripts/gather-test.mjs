@@ -1,7 +1,7 @@
 // 检查播放器界面的聚拢动画（直接进入播放器）
 import puppeteer from 'puppeteer-core'
 
-const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
+const OUT = 'E:\\DeepSeekHarness\\site-artifacts\\workspace'
 const browser = await puppeteer.launch({
   executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   headless: true,

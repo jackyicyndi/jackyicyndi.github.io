@@ -1,7 +1,7 @@
 ﻿// 鎶撹浆鍦哄抚锛圕DP screencast锛?import fs from 'node:fs'
 import puppeteer from 'puppeteer-core'
 
-const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\trans-frames'
+const OUT = 'E:\\DeepSeekHarness\\site-artifacts\\workspace\\trans-frames'
 fs.rmSync(OUT, { recursive: true, force: true })
 fs.mkdirSync(OUT, { recursive: true })
 

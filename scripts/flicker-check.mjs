@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import puppeteer from 'puppeteer-core'
 
-const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\tree-frames2'
+const OUT = 'E:\\DeepSeekHarness\\site-artifacts\\workspace\\tree-frames2'
 fs.rmSync(OUT, { recursive: true, force: true })
 fs.mkdirSync(OUT, { recursive: true })
 

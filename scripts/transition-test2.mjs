@@ -1,7 +1,7 @@
 ﻿// 鍏ㄥ睆鏁ｅ紑 鈫?婊″睆鑱氭嫝杞満娴嬭瘯
 import puppeteer from 'puppeteer-core'
 
-const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
+const OUT = 'E:\\DeepSeekHarness\\site-artifacts\\workspace'
 const browser = await puppeteer.launch({
   executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   headless: true,

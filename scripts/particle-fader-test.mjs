@@ -55,7 +55,7 @@ const rects = await page.evaluate(() => {
 })
 console.log('rects', JSON.stringify(rects))
 console.log('initial', await read())
-await page.screenshot({ path: 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\particle-fader-desktop.png' })
+await page.screenshot({ path: 'E:\\DeepSeekHarness\\site-artifacts\\workspace\\particle-fader-desktop.png' })
 
 const rect = await page.evaluate(() => {
   const el = document.querySelector('.player-fader-hit')
@@ -66,7 +66,7 @@ const rect = await page.evaluate(() => {
 await page.mouse.click(rect.x, rect.top + rect.height * 0.25)
 await new Promise((r) => setTimeout(r, 400))
 console.log('after click 25%', await read())
-await page.screenshot({ path: 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\particle-fader-75.png' })
+await page.screenshot({ path: 'E:\\DeepSeekHarness\\site-artifacts\\workspace\\particle-fader-75.png' })
 
 await page.mouse.move(rect.x, rect.top + rect.height * 0.25)
 await page.mouse.down()

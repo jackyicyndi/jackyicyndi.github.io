@@ -402,8 +402,22 @@ npm run preview    # 预览构建产物
 
 ## 2026-12-19（二十八）站点迁移到 E 盘
 
-- 站点仓库从 `C:\Users\jacky\Documents\deepseek-harness\default-workspace\my-site` 完整迁移到 `E:\DeepSeekHarness\site`。
+- 站点仓库从 `E:\DeepSeekHarness\site` 完整迁移到 `E:\DeepSeekHarness\site`。
 - C 盘工作目录中的网站截图、帧序列、临时脚本和图片处理中间文件（约 639MB）迁移到 `E:\DeepSeekHarness\site-artifacts\workspace`。
 - E 盘原有的 `case-png`、`cassette-demo`、`ref-tree`、`screenshots` 归档到 `E:\DeepSeekHarness\site-artifacts\legacy`。
 - C 盘旧站点目录和 `node_modules` junction 已删除；依赖继续使用 `E:\DeepSeekHarness\site\node_modules`。
 - HANDOFF 与 3 个脚本中的本地路径已更新为 E 盘。
+
+## 2026-12-19（二十九）V7 音频第一轮：删除旧上传，接入前五张新音频
+
+- 删除 `public/audio` 下原有 17 张专辑、170 首 V5 MP3（约 681.4MB）。
+- 按 `E:\Desktop\歌曲` 文件夹顶部五张（与上一轮“前五张”相同）接入 V7 音频，共 50 首、约 157MB：
+  - `01 Cyndi Begin` → `public/audio/01/01..10.mp3`
+  - `05 Cyndi With U` → `public/audio/05/01..10.mp3`
+  - `10 (黏黏)²` → `public/audio/10/01..10.mp3`
+  - `14 CYNDILOVES2SING 爱。心凌` → `public/audio/14/01..10.mp3`
+  - `16 BITE BACK` → `public/audio/16/01..10.mp3`
+- 曲目顺序沿用 `scripts/album-data.json`；音频文件名统一为 `01..10.mp3`。`scripts/audio-durations.json` 由浏览器重新读取。
+- `src/tree/tracks.ts` 现在只保留这五张的 50 首曲目；其余 12 张专辑仍可开盒，但磁带不会进入播放器，等后续上传。
+- 源目录中 `Red Cyndi 2008新歌+精選`、`美麗的日子`、`閃耀 2005（新歌+節奏精選）` 三张未重制；其余源专辑已经是 V7，本次按用户要求只上传前五张。
+- 以下载源仍为 `E:\Desktop\歌曲`；脚本里剩余硬编码的 C 盘工作路径也一并改为 E 盘路径。

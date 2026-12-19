@@ -1,7 +1,7 @@
 // 检查圣诞树页：加载、截图、可选点击
 import puppeteer from 'puppeteer-core'
 
-const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
+const OUT = 'E:\\DeepSeekHarness\\site-artifacts\\workspace'
 const QUERY = process.argv[2] || '?skipIntro=1'
 const WAIT = Number(process.argv[3] || 12000)
 

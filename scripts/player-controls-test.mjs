@@ -1,7 +1,7 @@
 // 播放器控件：拟物按钮、指针随进度移动、播完自动暂停
 import puppeteer from 'puppeteer-core'
 
-const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
+const OUT = 'E:\\DeepSeekHarness\\site-artifacts\\workspace'
 const browser = await puppeteer.launch({
   executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   headless: true,

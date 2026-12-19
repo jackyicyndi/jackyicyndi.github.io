@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
 
-const SITE = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\my-site'
+const SITE = 'E:\\DeepSeekHarness\\site'
 const OUT = path.join(SITE, 'public', 'albums')
 const TMP = path.join(SITE, 'public', '_render')
 const ALBUMS = JSON.parse(fs.readFileSync(path.join(SITE, 'scripts', 'album-data.json'), 'utf8'))

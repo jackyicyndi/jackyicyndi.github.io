@@ -44,7 +44,7 @@ const readState = () =>
   })
 
 const before = await readState()
-await page.screenshot({ path: 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\pinch-before.png' })
+await page.screenshot({ path: 'E:\\DeepSeekHarness\\site-artifacts\\workspace\\pinch-before.png' })
 
 await page.mouse.move(720, 450)
 await page.keyboard.down('Control')
@@ -56,7 +56,7 @@ await page.keyboard.up('Control')
 await new Promise((r) => setTimeout(r, 700))
 
 const after = await readState()
-await page.screenshot({ path: 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\pinch-after.png' })
+await page.screenshot({ path: 'E:\\DeepSeekHarness\\site-artifacts\\workspace\\pinch-after.png' })
 const wheel = await page.evaluate(() => ({
   events: window.__wheelEvents,
   prevented: window.__wheelPrevented,

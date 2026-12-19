@@ -1,10 +1,20 @@
-﻿import puppeteer from 'puppeteer-core'
+import puppeteer from 'puppeteer-core'
 import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+const scriptDir = path.dirname(fileURLToPath(import.meta.url))
+const audioRoot = path.resolve(scriptDir, '../public/audio')
 const browser = await puppeteer.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: true, args: ['--no-sandbox','--autoplay-policy=no-user-gesture-required'] })
 const page = await browser.newPage()
 await page.goto('http://127.0.0.1:5173/', { waitUntil: 'domcontentloaded' })
-const albums = ['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17']
-const counts = {'01':10,'02':10,'03':10,'04':2,'05':10,'06':10,'07':3,'08':10,'09':10,'10':10,'11':14,'12':10,'13':10,'14':10,'15':21,'16':10,'17':10}
+const albums = fs.readdirSync(audioRoot, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && /^\d{2}$/.test(entry.name))
+  .map((entry) => entry.name)
+  .sort()
+const counts = Object.fromEntries(albums.map((album) => [
+  album,
+  fs.readdirSync(path.join(audioRoot, album)).filter((name) => /^\d{2}\.mp3$/.test(name)).length,
+]))
 const result = await page.evaluate(async ({ albums, counts }) => {
   const out = {}
   for (const album of albums) {
@@ -25,7 +35,7 @@ const result = await page.evaluate(async ({ albums, counts }) => {
   }
   return out
 }, { albums, counts })
-fs.writeFileSync('C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\my-site\\scripts\\audio-durations.json', JSON.stringify(result, null, 2))
+fs.writeFileSync(path.join(scriptDir, 'audio-durations.json'), JSON.stringify(result, null, 2))
 let total = 0, missing = 0
 for (const album of albums) {
   for (const x of result[album]) { total++; if (x.duration <= 0) { missing++; console.log('BAD', x.src, x.duration) } }

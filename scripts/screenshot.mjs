@@ -4,7 +4,7 @@ import puppeteer from 'puppeteer-core'
 
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const URL = 'http://127.0.0.1:5173/'
-const OUT = 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace'
+const OUT = 'E:\\DeepSeekHarness\\site-artifacts\\workspace'
 
 const browser = await puppeteer.launch({
   executablePath: CHROME,

@@ -52,7 +52,7 @@ const rect = await page.evaluate(() => {
 await page.mouse.click(rect.x + rect.width * 0.25, rect.y)
 await new Promise((r) => setTimeout(r, 500))
 console.log('click 25%', await read())
-await page.screenshot({ path: 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\particle-progress-25.png' })
+await page.screenshot({ path: 'E:\\DeepSeekHarness\\site-artifacts\\workspace\\particle-progress-25.png' })
 
 await page.mouse.move(rect.x + rect.width * 0.25, rect.y)
 await page.mouse.down()
@@ -60,6 +60,6 @@ await page.mouse.move(rect.x + rect.width * 0.75, rect.y, { steps: 10 })
 await page.mouse.up()
 await new Promise((r) => setTimeout(r, 500))
 console.log('drag 75%', await read())
-await page.screenshot({ path: 'C:\\Users\\jacky\\Documents\\deepseek-harness\\default-workspace\\particle-progress-75.png' })
+await page.screenshot({ path: 'E:\\DeepSeekHarness\\site-artifacts\\workspace\\particle-progress-75.png' })
 
 await browser.close()
