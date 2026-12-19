@@ -1,4 +1,4 @@
-﻿"""生成占位照片：等你给真实照片后，把同名文件替换掉即可。"""
+"""生成占位照片：等你给真实照片后，把同名文件替换掉即可。"""
 
 import colorsys
 import math
@@ -9,8 +9,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 OUT = Path(__file__).resolve().parent.parent / "public" / "photos"
 OUT.mkdir(parents=True, exist_ok=True)
 
-COUNT = 160
-W, H = 480, 600
+COUNT = 60
+W, H = 240, 312
 
 try:
     font = ImageFont.truetype("C:/Windows/Fonts/georgiab.ttf", 120)

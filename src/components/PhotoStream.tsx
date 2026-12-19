@@ -4,15 +4,15 @@ type Props = {
   photos: string[]
 }
 
-// 四行共用同一条 1→80 的序列，各自起点错开；速度不同保留视差。
+// 四行共用同一条 1→60 的序列，各自起点错开；速度不同保留视差。
 const SPEEDS = [32, 42, 36, 46]
 const EDGE_FADE = 160 // 两侧淡出带的宽度（px）
 // 首尾两行整体压暗，中间两行保持原样
 const ROW_OPACITY = [0.55, 1, 1, 0.28]
 
-// 80 张照片拼成一张 10×8 的雪碧图，整页只请求一次
+// 60 张照片拼成一张 10×6 的雪碧图，整页只请求一次
 const SPRITE_COLS = 10
-const SPRITE_ROWS = 8
+const SPRITE_ROWS = 6
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
@@ -38,7 +38,7 @@ export default function PhotoStream({ photos }: Props) {
     return () => window.removeEventListener('resize', calc)
   }, [])
 
-  // 每行都按“整条 80 张”的顺序排布，只是起点错开；循环长度 = 80 格的宽度
+  // 每行都按“整条 60 张”的顺序排布，只是起点错开；循环长度 = 60 格的宽度
   const rowsData = useMemo(() => {
     const total = Math.max(photos.length, 1)
     const stride = Math.max(1, Math.floor(total / geom.rows))

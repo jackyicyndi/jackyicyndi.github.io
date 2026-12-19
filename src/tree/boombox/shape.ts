@@ -449,10 +449,46 @@ export function buildBoomboxPoints(): BoomboxPoint[] {
     }
   }
 
-  // 左下散热格栅与耳机插孔
-  for (let i = 0; i < 4; i++) {
-    line(-0.72, -0.38 - i * 0.016, -0.3, -0.38 - i * 0.016, DIM, 0.22, 0.0019, 0.012)
+  // 左下两只小型监听喇叭
+  for (const sx of [-0.66, -0.46]) {
+    const sy = -0.35
+    const sr = 0.052
+    circle(sx, sy, sr, SILVER, 0.58, 0.0022, 0.009)
+    circle(sx, sy, sr * 0.8, DIM, 0.34, 0.002, 0.008)
+    circle(sx, sy, sr * 0.28, WARM, 0.48, 0.002, 0.006)
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2
+      line(
+        sx + Math.cos(a) * sr * 0.3,
+        sy + Math.sin(a) * sr * 0.3,
+        sx + Math.cos(a) * sr * 0.76,
+        sy + Math.sin(a) * sr * 0.76,
+        DIM,
+        0.24,
+        0.0015,
+        0.007
+      )
+    }
   }
+
+  // 中下部的三路小型推子
+  const faderXs = [-0.09, -0.045, 0.0]
+  for (let fi = 0; fi < faderXs.length; fi++) {
+    const fx = faderXs[fi]
+    const faderTop = -0.15
+    const faderBottom = -0.37
+    line(fx - 0.007, faderTop, fx - 0.007, faderBottom, DIM, 0.28, 0.0016, 0.009)
+    line(fx + 0.007, faderTop, fx + 0.007, faderBottom, DIM, 0.28, 0.0016, 0.009)
+    for (let k = 0; k < 5; k++) {
+      line(fx - 0.011, faderTop - k * 0.05, fx + 0.011, faderTop - k * 0.05, DIM, 0.22, 0.0014, 0.007)
+    }
+    const capY = [-0.2, -0.27, -0.17][fi]
+    rrect(fx - 0.013, capY - 0.009, fx + 0.013, capY + 0.009, 0.004, GOLD, 0.62, 0.002, 0.006)
+    line(fx - 0.01, capY, fx + 0.01, capY, AMBER, 0.76, 0.002, 0.006)
+    line(fx, capY - 0.007, fx, faderBottom + 0.02, AMBER, 0.28, 0.0018, 0.008)
+  }
+  addText('EQ', -0.045, -0.386, 0.011, SILVER, 0.46, 0.0015, 6, 'center')
+
   circle(BOOMBOX_JACK.cx, BOOMBOX_JACK.cy, BOOMBOX_JACK.r, SILVER, 0.55, 0.0026, 0.009)
   circle(BOOMBOX_JACK.cx, BOOMBOX_JACK.cy, 0.015, DIM, 0.35, 0.002, 0.008)
   disc(BOOMBOX_JACK.cx, BOOMBOX_JACK.cy, 0.009, DARK, 0.4, 0.0015, 16)
@@ -469,7 +505,7 @@ export function buildBoomboxPoints(): BoomboxPoint[] {
   }
 
   // 右上/右下的小开关和刻度装饰
-  for (const x of [0.035, 0.12]) {
+  for (const x of [0.035, 0.12, 0.205, 0.29]) {
     rrect(x - 0.018, 0.12, x + 0.018, 0.155, 0.006, GOLD, 0.48, 0.002, 0.01)
   }
   line(0.02, 0.085, 0.42, 0.085, DIM, 0.24, 0.002, 0.013)

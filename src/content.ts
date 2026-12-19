@@ -5,11 +5,11 @@ export const site = {
   title: '爱是永恒，凌是唯一',
 }
 
-// 照片环里的图片。数量越多越密，组件会按顺序循环取用。
-// 换成你自己的照片：把文件放进 public/photos/，再改这里的路径。
+// 照片环里的图片（首页雪碧图共 60 张，组件按顺序循环取用）。
+// 换成你自己的照片：把文件放进 public/photos/ 并重新生成雪碧图。
 export const photos: string[] = Array.from(
-  { length: 80 },
-  (_, i) => `/photos/${String(i + 1).padStart(2, '0')}.webp`,
+  { length: 60 },
+  (_, i) => `/photos/${String(i + 1).padStart(3, '0')}.webp`,
 )
 
 // 圣诞树上的 17 张专辑封面

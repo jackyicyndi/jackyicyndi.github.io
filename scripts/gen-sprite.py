@@ -1,4 +1,4 @@
-﻿"""把 160 张照片拼成一张雪碧图：整页只发一个图片请求，国内访问快很多。"""
+"""把 60 张照片拼成一张雪碧图：整页只发一个图片请求，国内访问快很多。"""
 
 from pathlib import Path
 
@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "public" / "photos"
 OUT = ROOT / "public" / "sprite.webp"
 
-COLS, ROWS = 10, 8
+COLS, ROWS = 10, 6
 TW, TH = 200, 260  # 单格尺寸，比例 1:1.3
 
 sheet = Image.new("RGB", (COLS * TW, ROWS * TH), (10, 10, 16))

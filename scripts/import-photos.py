@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-SRC = Path(r"E:\Desktop\80")
+SRC = Path(r"E:\Desktop\60")
 DST = Path(__file__).resolve().parent.parent / "public" / "photos"
 
 TW, TH = 240, 312
@@ -27,7 +27,7 @@ def crop_34(im: Image.Image) -> Image.Image:
 
 def main() -> None:
     files = sorted(SRC.glob("*.jpg")) + sorted(SRC.glob("*.jpeg")) + sorted(SRC.glob("*.png"))
-    files = files[:80]
+    files = files[:60]
     if not files:
         raise SystemExit(f"没有找到图片：{SRC}")
 

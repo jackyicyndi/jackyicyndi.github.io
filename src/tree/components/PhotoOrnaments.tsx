@@ -54,9 +54,6 @@ function useDynamicMediaTextures(items: MediaItem[], lazyVideos: boolean): Loade
     const loader = new THREE.TextureLoader();
     const ownedTextures: THREE.Texture[] = [];
     const ownedVideos: HTMLVideoElement[] = [];
-    const progressive: LoadedMediaTexture[] = items.map(() => fallbackEntry);
-    // 先把位置占好，每张封面加载完就立即显示，不再等 17 张全部完成。
-    setEntries(progressive.slice());
 
     const tryPlayVideos = () => {
       for (const vid of ownedVideos) {
@@ -70,7 +67,7 @@ function useDynamicMediaTextures(items: MediaItem[], lazyVideos: boolean): Loade
 
     Promise.all(
       items.map(
-        (item, index) =>
+        (item) =>
           new Promise<LoadedMediaTexture>((resolve) => {
             if (item.kind === 'video') {
               if (lazyVideos && item.posterUrl) {
@@ -157,12 +154,6 @@ function useDynamicMediaTextures(items: MediaItem[], lazyVideos: boolean): Loade
               undefined,
               () => resolve({ texture: fallback, aspect: 1, item })
             );
-          }).then((entry) => {
-            if (!cancelled) {
-              progressive[index] = entry;
-              setEntries(progressive.slice());
-            }
-            return entry;
           })
       )
     ).then((resolved) => {
