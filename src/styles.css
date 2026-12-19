@@ -408,19 +408,19 @@ a {
   display: block;
   width: 1.42em;
   height: 1.42em;
-  opacity: 0.8;
-  animation: tree-loading-hop 2.2s ease-in-out infinite;
+  opacity: 0.65;
+  animation: tree-loading-hop 2s ease-in-out infinite;
 }
 
 @keyframes tree-loading-hop {
   0%,
-  20%,
+  14%,
   100% {
     transform: translateY(0) scale(1);
-    opacity: 0.8;
+    opacity: 0.65;
   }
-  10% {
-    transform: translateY(-0.18em) scale(1.1);
+  7% {
+    transform: translateY(-0.22em) scale(1.15);
     opacity: 1;
   }
 }

@@ -9,7 +9,7 @@ export default function TreeLoading() {
           <span
             className="tree-loading-monster"
             key={url}
-            style={{ animationDelay: `${index * 0.16}s` }}
+            style={{ animationDelay: `${index * 0.2}s` }}
           >
             <img src={url} alt="" />
           </span>
