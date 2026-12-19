@@ -15,6 +15,7 @@ interface OpenableCaseProps {
   albumIndex: number;
   onTapeDragMove?: (clientX: number, clientY: number) => void;
   onTapeRelease?: (clientX: number, clientY: number) => void;
+  onReady?: () => void;
 }
 
 export function OpenableCase({
@@ -25,6 +26,7 @@ export function OpenableCase({
   albumIndex,
   onTapeDragMove,
   onTapeRelease,
+  onReady,
 }: OpenableCaseProps) {
   const albumNumber = String(albumIndex + 1).padStart(2, '0');
   const tapeUrl = `/albums/tape-${albumNumber}.webp`;
@@ -42,34 +44,53 @@ export function OpenableCase({
   const [trayTex, setTrayTex] = useState<THREE.Texture | null>(null);
   const [tapeTex, setTapeTex] = useState<THREE.Texture | null>(null);
   const [lidBackTex, setLidBackTex] = useState<THREE.Texture | null>(null);
-  const startedRef = useRef(false);
-  const aliveRef = useRef(true);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
 
+  // 内部贴图随组件挂载就开始加载；父级会等所有专辑贴图就绪后才让它们出现在树上。
   useEffect(() => {
-    return () => {
-      aliveRef.current = false;
-    };
-  }, []);
-
-  // 只有在专辑盒真正打开时才加载内部磁带、内衬贴图，避免树页初次加载 34 张隐藏贴图。
-  useEffect(() => {
-    if (!open || startedRef.current) return;
-    startedRef.current = true;
+    let alive = true;
     const loader = new THREE.TextureLoader();
-    loader.load(TRAY_URL, (t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      if (aliveRef.current) setTrayTex(t);
-    });
-    loader.load(tapeUrl, (t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
-      if (aliveRef.current) setTapeTex(t);
-    });
-    loader.load(lidBackUrl, (t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      if (aliveRef.current) setLidBackTex(t);
-    });
-  }, [open, albumNumber, tapeUrl, lidBackUrl]);
+    let settled = 0;
+    const settle = () => {
+      settled += 1;
+      if (settled === 3 && alive) onReadyRef.current?.();
+    };
+    loader.load(
+      TRAY_URL,
+      (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        if (alive) setTrayTex(t);
+        settle();
+      },
+      undefined,
+      settle
+    );
+    loader.load(
+      tapeUrl,
+      (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        if (alive) setTapeTex(t);
+        settle();
+      },
+      undefined,
+      settle
+    );
+    loader.load(
+      lidBackUrl,
+      (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        if (alive) setLidBackTex(t);
+        settle();
+      },
+      undefined,
+      settle
+    );
+    return () => {
+      alive = false;
+    };
+  }, [albumNumber, tapeUrl, lidBackUrl]);
 
   useEffect(() => {
     if (!open && draggingRef.current) {

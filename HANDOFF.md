@@ -376,3 +376,11 @@ npm run preview    # 预览构建产物
 - 首页照片：从 E:\Desktop\60 导入 60 张新图（居中裁 3:4，240×312 WebP），删除旧 80 张；sprite 改为 10×6（2000×1560），`content.ts` 与 `PhotoStream` 数量同步为 60。
 - 同步更新 import-photos.py / gen-sprite.py / gen-photos.py 的数量与路径。
 - 验证：tsc/build 通过；首页、树页和播放器截图检查通过。
+
+## 2026-12-19（二十五）专辑内部贴图改回预加载；整张专辑未就绪不在树上显示
+
+- 上一轮只撤回了封面逐张显示，OpenableCase 内部贴图仍是打开时才加载，所以打开瞬间内部会黑。
+- 现在 tray / tape / lidback 贴图在专辑盒挂载时就全部加载（恢复预加载）；打开前内部已就绪。
+- 树上的 17 张专辑增加整体门禁：必须 17 张封面 + 全部内部贴图（tape/lidback/tray）都加载完成，整个专辑装饰组才会显示，避免打开黑屏/半成品。
+- 首页空闲预取也补充了 tape/lidback/tray，让树页仍能较快完成门禁。
+- 验证：树页 8.5s 截图全部封面正常显示；`?openCard=0` 打开内部截图无黑块；资源统计 case/tape/lidback 各 17、tray 1；tsc/build 通过。

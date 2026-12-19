@@ -61,6 +61,18 @@ export default function App() {
         img.decoding = 'async'
         img.src = item.url
       }
+      const prefetchImage = (url: string) => {
+        const img = new Image()
+        img.crossOrigin = 'anonymous'
+        img.decoding = 'async'
+        img.src = url
+      }
+      for (let i = 0; i < defaultMediaItems.length; i++) {
+        const albumNumber = String(i + 1).padStart(2, '0')
+        prefetchImage(`/albums/tape-${albumNumber}.webp`)
+        prefetchImage(`/albums/lidback-${albumNumber}.webp`)
+      }
+      prefetchImage('/albums/tray.webp')
     }, 2000)
     return () => {
       cancelled = true

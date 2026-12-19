@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MathUtils } from 'three';
@@ -259,6 +259,10 @@ export function PhotoOrnaments({
     cardIndex: number;
     texture: THREE.VideoTexture;
   } | null>(null);
+  const [readyAlbumIds, setReadyAlbumIds] = useState<number[]>([]);
+  const handleAlbumReady = useCallback((index: number) => {
+    setReadyAlbumIds((prev) => (prev.includes(index) ? prev : [...prev, index]));
+  }, []);
   const lazyPlayerRef = useRef<{
     video: HTMLVideoElement;
     texture: THREE.VideoTexture;
@@ -767,7 +771,7 @@ export function PhotoOrnaments({
   };
 
   return (
-    <group ref={groupRef}>
+    <group ref={groupRef} visible={entries.length >= count && readyAlbumIds.length >= count}>
       {cards.map((_, i) => {
         const entry = entries[i % entries.length];
         const cardTex =
@@ -798,6 +802,7 @@ export function PhotoOrnaments({
                 width={photoW}
                 height={photoH}
                 frontTexture={cardTex}
+                onReady={() => handleAlbumReady(i)}
                 onTapeDragMove={
                   onTapeDragMove ? (x, y) => onTapeDragMove(x, y, i) : undefined
                 }
