@@ -8,7 +8,7 @@
 
 - **线上**：https://jackyicyndi.github.io
 - **仓库**：https://github.com/jackyicyndi/jackyicyndi.github.io
-- **本地**：`C:\Users\jacky\Documents\deepseek-harness\default-workspace\my-site`
+- **本地**：`E:\DeepSeekHarness\site`
 
 ## 技术栈
 
@@ -84,7 +84,7 @@ scripts/
 ## 常用命令
 
 ```powershell
-cd C:\Users\jacky\Documents\deepseek-harness\default-workspace\my-site
+cd E:\DeepSeekHarness\site
 npm run dev        # 本地开发 http://localhost:5173
 npm run build      # 构建到 dist/
 npm run preview    # 预览构建产物
@@ -399,3 +399,11 @@ npm run preview    # 预览构建产物
 - 输出到 `public/monsters/{crown,planet,whale,candy,heart}.webp`。
 - 删除手绘 SVG 版 `src/components/Monsters.tsx`；加载页五个图标和首页右下角蓝鲸按钮全部改用新贴纸。
 - tsc/build 通过；首页、加载页截图检查通过。
+
+## 2026-12-19（二十八）站点迁移到 E 盘
+
+- 站点仓库从 `C:\Users\jacky\Documents\deepseek-harness\default-workspace\my-site` 完整迁移到 `E:\DeepSeekHarness\site`。
+- C 盘工作目录中的网站截图、帧序列、临时脚本和图片处理中间文件（约 639MB）迁移到 `E:\DeepSeekHarness\site-artifacts\workspace`。
+- E 盘原有的 `case-png`、`cassette-demo`、`ref-tree`、`screenshots` 归档到 `E:\DeepSeekHarness\site-artifacts\legacy`。
+- C 盘旧站点目录和 `node_modules` junction 已删除；依赖继续使用 `E:\DeepSeekHarness\site\node_modules`。
+- HANDOFF 与 3 个脚本中的本地路径已更新为 E 盘。

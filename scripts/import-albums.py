@@ -1,7 +1,7 @@
-﻿from pathlib import Path
+from pathlib import Path
 from PIL import Image
 src = Path(r"E:\Desktop\专辑")
-dst = Path(r"C:\Users\jacky\Documents\deepseek-harness\default-workspace\my-site\public\albums")
+dst = Path(r"E:\DeepSeekHarness\site\public\albums")
 files = sorted(src.glob("*.jpg"))
 assert len(files) == 21, len(files)
 for i, f in enumerate(files, 1):

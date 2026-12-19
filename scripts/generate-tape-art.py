@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 from PIL import Image
 
-site = Path(r"C:\Users\jacky\Documents\deepseek-harness\default-workspace\my-site")
+site = Path(r"E:\DeepSeekHarness\site")
 songs = Path(r"E:\Desktop\歌曲")
 out = site / "public" / "albums"
 data = json.loads((site / "scripts" / "album-data.json").read_text(encoding="utf-8"))
