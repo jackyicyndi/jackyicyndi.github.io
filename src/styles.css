@@ -146,6 +146,58 @@ a {
   top: clamp(14px, 3vh, 26px);
 }
 
+/* 首页向下按钮：直接使用中间那只蓝色小怪物 */
+.page-nav.down {
+  width: clamp(58px, 5.4vw, 76px);
+  height: clamp(58px, 5.4vw, 76px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  transition:
+    transform 0.22s ease,
+    filter 0.22s ease;
+}
+
+.page-nav.down:hover {
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+  transform: translateY(-2px) scale(1.04);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+.page-nav.down:active {
+  transform: scale(0.96);
+}
+
+.page-nav.down:focus-visible {
+  outline: 2px dashed rgba(255, 190, 120, 0.7);
+  outline-offset: 6px;
+}
+
+.page-nav.down .monster-svg {
+  animation: nav-monster-bob 2.8s ease-in-out infinite;
+}
+
+.monster-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@keyframes nav-monster-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
 /* ---------- 页面骨架：标题 / 星环 / 链接 三段 ---------- */
 .stage {
   position: relative;
@@ -326,12 +378,50 @@ a {
 .tree-loading {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  background: transparent;
-  color: rgba(200, 214, 255, 0.7);
-  font-size: 13px;
-  letter-spacing: 0.3em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+  color: rgba(214, 224, 255, 0.82);
+  font-size: clamp(14px, 1.35vw, 18px);
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+
+.tree-loading-text {
+  font-weight: 500;
+  text-shadow: 0 0 18px rgba(100, 145, 255, 0.25);
+}
+
+.tree-loading-monsters {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(5px, 0.75vw, 11px);
+  height: 1.65em;
+}
+
+.tree-loading-monster {
+  display: block;
+  width: 1.42em;
+  height: 1.42em;
+  opacity: 0.8;
+  animation: tree-loading-hop 2.2s ease-in-out infinite;
+}
+
+@keyframes tree-loading-hop {
+  0%,
+  20%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.8;
+  }
+  10% {
+    transform: translateY(-0.18em) scale(1.1);
+    opacity: 1;
+  }
 }
 
 .tree-controls {
@@ -392,6 +482,15 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .chip {
     transition: none;
+  }
+
+  .tree-loading-monster,
+  .page-nav.down .monster-svg {
+    animation: none;
+  }
+
+  .tree-loading-monster {
+    opacity: 0.85;
   }
 }
 

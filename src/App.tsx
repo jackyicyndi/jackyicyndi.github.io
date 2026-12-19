@@ -2,10 +2,12 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import PhotoStream from './components/PhotoStream'
 import Starfield from './components/Starfield'
 import AuroraBackdrop from './components/AuroraBackdrop'
+import TreeLoading from './components/TreeLoading'
+import { MonsterWhale } from './components/Monsters'
 import { links, photos, site } from './content'
-import { defaultMediaItems } from './tree/media'
+import { loadTreePage } from './tree/loadTreePage'
 
-const WinterTree = lazy(() => import('./tree/WinterTree'))
+const WinterTree = lazy(loadTreePage)
 
 const topRow = links.slice(0, 4)
 const bottomRow = links.slice(4)
@@ -47,32 +49,12 @@ export default function App() {
     return () => io.disconnect()
   }, [])
 
-  // 首页空闲时提前取树页代码和 17 张专辑贴图，避免翻页后才开始下载。
+  // 首页空闲时提前取树页代码和全部专辑贴图，避免翻页后才开始下载。
   useEffect(() => {
     if (treeMounted) return
     let cancelled = false
     const timer = window.setTimeout(() => {
-      if (cancelled) return
-      void import('./tree/WinterTree')
-      for (const item of defaultMediaItems) {
-        if (item.kind !== 'image') continue
-        const img = new Image()
-        img.crossOrigin = 'anonymous'
-        img.decoding = 'async'
-        img.src = item.url
-      }
-      const prefetchImage = (url: string) => {
-        const img = new Image()
-        img.crossOrigin = 'anonymous'
-        img.decoding = 'async'
-        img.src = url
-      }
-      for (let i = 0; i < defaultMediaItems.length; i++) {
-        const albumNumber = String(i + 1).padStart(2, '0')
-        prefetchImage(`/albums/tape-${albumNumber}.webp`)
-        prefetchImage(`/albums/lidback-${albumNumber}.webp`)
-      }
-      prefetchImage('/albums/tray.webp')
+      if (!cancelled) void loadTreePage()
     }, 2000)
     return () => {
       cancelled = true
@@ -114,16 +96,14 @@ export default function App() {
           </main>
 
           <button className="page-nav down" onClick={() => goToPage(1)} aria-label="查看圣诞树">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <MonsterWhale />
           </button>
         </section>
 
         {/* 第二页：星河圣诞树（3D，整页搬运自参考仓库） */}
         <section className="page page-tree" ref={treePageRef}>
           {treeMounted ? (
-            <Suspense fallback={<div className="tree-loading">星河正在生成…</div>}>
+            <Suspense fallback={<TreeLoading />}>
               <WinterTree active={treeActive} />
             </Suspense>
           ) : null}
