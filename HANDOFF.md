@@ -471,3 +471,10 @@ npm run preview    # 预览构建产物
 - 自动播放被浏览器拦截时，首次 `pointerdown` / `touchstart` / `touchend` / `keydown` / `wheel` / `scroll` 后开始播放；开始成功后移除这些解锁监听。
 - `PlayerOverlay` 挂载时广播 `cyndi:player-open`，App 收到后暂停 BGM 并移除解锁监听；本次页面加载不再自动恢复，刷新页面才会重新开始。
 - 测试：允许自动播放时 BGM `paused=false, volume=0.2, loop=true`；阻止自动播放时先暂停，首次点击后开始；进入播放器页后 BGM 暂停。tsc/build 通过。
+
+## 2026-12-19（三十六）BGM 开关按钮
+
+- 新增 `src/lib/useBackgroundMusic.ts` 统一管理 BGM：自动播放尝试、首次交互解锁、开关状态、进入播放器的暂停与按钮显示。
+- 左上角固定按钮：开时显示「关闭 BGM」，关时显示「开启 BGM」，点击可手动暂停/恢复；`App.tsx` 中仅在非播放器页渲染。
+- `PlayerOverlay` 挂载/卸载分别广播 `cyndi:player-open` / `cyndi:player-close`；进入播放器时 BGM 自动关闭并把 `enabled` 置为 false、按钮隐藏，返回树页后按钮以「开启 BGM」重新出现，BGM 不会自动恢复。
+- 验证：自动播放允许时 BGM 播放；点按钮暂停、再点继续；阻止自动播放时首次点击后开始；播放器页按钮隐藏且 BGM 暂停；返回后按钮显示「开启 BGM」，点击后恢复播放。tsc/build 通过。

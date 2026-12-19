@@ -3,3 +3,4 @@
 export const BGM_URL = '/audio/16/01.mp3'
 export const BGM_VOLUME = 0.2
 export const PLAYER_OPEN_EVENT = 'cyndi:player-open'
+export const PLAYER_CLOSE_EVENT = 'cyndi:player-close'
