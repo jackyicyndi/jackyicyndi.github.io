@@ -177,15 +177,16 @@ a {
   outline-offset: 6px;
 }
 
-.page-nav.down .monster-svg {
+.page-nav.down .monster-image {
   animation: nav-monster-bob 2.8s ease-in-out infinite;
 }
 
-.monster-svg {
+.monster-image,
+.tree-loading-monster img {
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  object-fit: contain;
 }
 
 @keyframes nav-monster-bob {
@@ -485,7 +486,7 @@ a {
   }
 
   .tree-loading-monster,
-  .page-nav.down .monster-svg {
+  .page-nav.down .monster-image {
     animation: none;
   }
 

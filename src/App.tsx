@@ -3,7 +3,7 @@ import PhotoStream from './components/PhotoStream'
 import Starfield from './components/Starfield'
 import AuroraBackdrop from './components/AuroraBackdrop'
 import TreeLoading from './components/TreeLoading'
-import { MonsterWhale } from './components/Monsters'
+import { MONSTER_WHALE_URL } from './components/monsterAssets'
 import { links, photos, site } from './content'
 import { loadTreePage } from './tree/loadTreePage'
 
@@ -96,7 +96,7 @@ export default function App() {
           </main>
 
           <button className="page-nav down" onClick={() => goToPage(1)} aria-label="查看圣诞树">
-            <MonsterWhale />
+            <img className="monster-image" src={MONSTER_WHALE_URL} alt="" />
           </button>
         </section>
 
