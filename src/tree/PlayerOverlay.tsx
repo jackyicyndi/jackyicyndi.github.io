@@ -211,6 +211,7 @@ export default function PlayerOverlay({
     let waveData: Uint8Array<ArrayBuffer> | null = null
     let prevFreq: Uint8Array<ArrayBuffer> | null = null
     let lastNow = 0
+    let beatEnvelope = 0
     const tick = (now: number) => {
       const dt = lastNow > 0 ? Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000)) : 1 / 60
       lastNow = now
@@ -222,6 +223,7 @@ export default function PlayerOverlay({
       }
 
       let targetPulse = 0
+      let beatTarget = 0
       if (isPlaying && analyser) {
         if (!freqData || freqData.length !== analyser.frequencyBinCount) {
           freqData = new Uint8Array(analyser.frequencyBinCount)
@@ -257,6 +259,7 @@ export default function PlayerOverlay({
         const level = Math.min(1, Math.max(0, (db + 48) / 42))
         const onset = 1 - Math.exp(-Math.max(0, flux - 0.012) * 9)
         targetPulse = Math.min(1, level * 0.72 + onset * 0.48)
+        beatTarget = Math.min(1, onset * 1.25)
       } else if (prevFreq) {
         prevFreq.fill(0)
       }
@@ -265,10 +268,13 @@ export default function PlayerOverlay({
       const rate = 1 - Math.exp(-dt * (targetPulse > prev ? 22 : 5.5))
       const pulse = prev + (targetPulse - prev) * rate
       pulseRef.current = pulse
+      // 极光光斑单独用节拍包络，不用 VU 的整体响度：副歌持续大声时也能随鼓点跳动。
+      const beatRate = 1 - Math.exp(-dt * (beatTarget > beatEnvelope ? 90 : 4.2))
+      beatEnvelope += (beatTarget - beatEnvelope) * beatRate
       auroraPlayback.active = playingRef.current && isPlaying
       auroraPlayback.clustered = true
       auroraPlayback.color = albumColorRef.current
-      auroraPlayback.pulse = pulse
+      auroraPlayback.pulse = beatEnvelope
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)

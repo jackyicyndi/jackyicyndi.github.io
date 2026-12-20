@@ -123,13 +123,13 @@ export default function AuroraBackdrop() {
       const targetCluster = auroraPlayback.clustered ? 1 : 0
       const targetPulse = auroraPlayback.clustered ? auroraPlayback.pulse : 0
       cluster += (targetCluster - cluster) * Math.min(1, dt * 5)
-      pulse += (targetPulse - pulse) * Math.min(1, dt * 8)
+      pulse += (targetPulse - pulse) * Math.min(1, dt * 16)
 
       ctx.clearRect(0, 0, W, H)
       ctx.globalCompositeOperation = 'screen'
 
       const clusterSize = 1 - cluster * 0.38
-      const clusterBeat = Math.min(1, pulse * 1.3)
+      const clusterBeat = Math.min(1, pulse * 1.35)
       const grow =
         (1 + activation * 0.32) * SIZE_BOOST * clusterSize * (1 + cluster * clusterBeat * 0.5)
       const alphaBoost =

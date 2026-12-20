@@ -469,6 +469,13 @@ npm run preview    # 预览构建产物
 
 - 旧实现 `targetPulse = min(1, rms * 4.5 + bassDelta * 3.0)` 会在大音量/副歌时长期顶到 1；VU 指针又 `pulse * 1.9`，进度条 `pulse * 4.4`，导致跳动停在最大值。
 - `PlayerOverlay` 改为 dB 响度映射（约 -48~-6 dB 到 0~1）加正向频谱通量 onset，`targetPulse = min(1, level * 0.72 + onset * 0.48)`；dt 平滑，attack 22/s、release 5.5/s；FFT 仍 256，不增加粒子/渲染层。
-- `ParticleBoombox` VU 指针直接使用 pulse（去掉 *1.9）；`ParticleProgress` beat `pulse*1.15`、env `pulse*1.6`；`AuroraBackdrop` clusterBeat `pulse*1.3`。
+- `ParticleBoombox` VU 指针直接使用 pulse（去掉 *1.9）；`ParticleProgress` beat `pulse*1.15`、env `pulse*1.6`。极光背景随后在（三十六）改为独立节拍包络。
 - 音频链改为 `source → analyser → GainNode → destination`，`audio.volume = 1`，音量状态通过 post-analyser gain 设置（默认 0.2），开大音量不再改变分析器读数。
 - 验证：真实歌曲不同时段采样 pulse 平均约 0.46–0.64、峰值约 0.56–0.71，target 满值帧约 0.7%；音量推子 End/Home 可把 gain 从 0.2 调到 1/0；播放器音频回归通过；tsc/build 通过。
+
+## 2026-12-20（三十六）背景光斑改用独立节拍包络
+
+- 发现上一轮把极光光斑从 `pulse*3.2` 降到 `pulse*1.3` 且 pulse 变成含响度的组合后，光斑在副歌段的鼓动偏弱。
+- `PlayerOverlay` 新增独立 `beatEnvelope`：`beatTarget = min(1, onset * 1.25)`，attack 90/s、release 4.2/s，写入 `auroraPlayback.pulse`（VU/进度条的 `pulseRef` 不变）。
+- `AuroraBackdrop` 内部跟随从 dt*8 调到 dt*16，`clusterBeat = min(1, pulse * 1.35)`；光斑缩放和亮度随鼓点起伏，而不是跟整体响度一起长期顶格。
+- 验证《當你》5/95/190 秒段：beatEnvelope 峰值 0.739–0.777，Aurora 的 clusterBeat 峰值 0.70–0.74；tsc/build 通过。

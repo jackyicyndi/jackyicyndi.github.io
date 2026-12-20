@@ -167,7 +167,8 @@
 - `AnalyserNode` 仍用 `fftSize = 256`、`smoothingTimeConstant = 0.72`；没有增加粒子或渲染层。
 - 每帧时域波形计算 RMS，转成 dB 后映射到 0–1 的响度（约 `-48 dB ~ -6 dB`）；频谱计算正向通量（相邻帧增量，低频略加权）作为节拍 onset。
 - `targetPulse = min(1, level * 0.72 + onset * 0.48)`；按 dt 平滑，attack 22/s、release 5.5/s（自适应帧率）。不再使用旧的 `rms * 4.5` 线性放大。
-- VU 表指针直接使用 `pulse`（不要乘回 1.9）；进度条 `beat = min(1, pulse * 1.15)`、`env = min(1.7, pulse * 1.6)`；极光 `clusterBeat = min(1, pulse * 1.3)`。
+- VU 表指针直接使用 `pulse`（不要乘回 1.9）；进度条 `beat = min(1, pulse * 1.15)`、`env = min(1.7, pulse * 1.6)`。
+- 背景光斑不使用 VU 的整体响度，单独使用 onset 节拍包络：`beatTarget = min(1, onset * 1.25)`，attack 90/s、release 4.2/s，写入 `auroraPlayback.pulse`；`AuroraBackdrop` 再按 dt*16 跟随，`clusterBeat = min(1, pulse * 1.35)`。实测《當你》5/95/190 秒段 `clusterBeat` 峰值约 0.70–0.74；即使副歌整体很大声，鼓点仍会让背景光斑明显鼓动。
 - 音量推子控制分析器之后的 `GainNode`（`analyser → gain → destination`），`audio.volume = 1`，默认 gain 0.2；这样开大音量只改变响度，不会把跳动推到满格。浏览器自带的 `<audio>` 音量不再作为推子使用。
 - 真实歌曲《當你》不同时间点采样 150 帧：`pulse` 平均约 0.46–0.64，最高约 0.56–0.71；target 达到 1.0 的帧仅约 0.7%。不是常量满格。
 
