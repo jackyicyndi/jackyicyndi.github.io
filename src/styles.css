@@ -729,6 +729,7 @@ a {
 }
 
 .player-times {
+  position: relative;
   display: flex;
   justify-content: space-between;
   margin-top: 4px;
@@ -737,6 +738,27 @@ a {
   color: rgba(255, 196, 128, 0.82);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 10px rgba(255, 160, 70, 0.3);
+}
+
+.player-buffering {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: rgba(255, 228, 190, 0.9);
+  letter-spacing: 0.06em;
+  animation: player-buffering-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes player-buffering-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* 5 个光粒子实体按键（透明 HTML 热区在上面） */

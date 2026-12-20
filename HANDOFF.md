@@ -479,3 +479,12 @@ npm run preview    # 预览构建产物
 - `PlayerOverlay` 新增独立 `beatEnvelope`：`beatTarget = min(1, onset * 1.25)`，attack 90/s、release 4.2/s，写入 `auroraPlayback.pulse`（VU/进度条的 `pulseRef` 不变）。
 - `AuroraBackdrop` 内部跟随从 dt*8 调到 dt*16，`clusterBeat = min(1, pulse * 1.35)`；光斑缩放和亮度随鼓点起伏，而不是跟整体响度一起长期顶格。
 - 验证《當你》5/95/190 秒段：beatEnvelope 峰值 0.739–0.777，Aurora 的 clusterBeat 峰值 0.70–0.74；tsc/build 通过。
+
+## 2026-12-20（三十七）播放器音频预热与缓冲提示
+
+- 新增 `src/tree/audioWarmup.ts`：共享单个隐藏 `<audio>` 元素（挂载到 body，`preload=auto`）和共享 `AudioContext → Analyser → Gain`；`ensurePlaybackEngine()` 用 window 上的 `__cyndiPlaybackEngine` 防 Vite HMR 重复创建。
+- `WinterTree` 在选中专辑盒（`selectedCardIndex`）或开始拖磁带（`onTapeDragMove`）时调用 `warmPlaybackAudio(albumIndex)`：创建/恢复 AudioContext，预加载该专辑第一首（只一首，一个 Audio 元素）。
+- `PlayerOverlay` 改用同一个 engine：移除 JSX `<audio>` 和 `createMediaElementSource`/`AudioContext` 创建逻辑；切歌时 src 已相同则不再 load，离开播放器只暂停并归零、不清 src，下一次打开可复用缓冲。
+- 保留音量推子的 post-analyser GainNode（audio.volume=1）。
+- 新增 `audioLoading` 状态：监听 loadstart/canplay/waiting/stalled/playing；在时间行中间显示「音频载入中…」（`role=status`）；loading 时按现有 `play()` 自动等数据开始。CSS 新增 `.player-buffering` 闪烁提示。
+- 验证：`?openCard=1`（滚动到树后）未打开播放器就已加载 `/audio/02/01.mp3`，readyState=4，网络请求 1 次；`?skipIntro=1&player=1` 只 1 个 AudioContext、1 次 `/audio/01/01.mp3` 请求并正常播放；waiting 时提示出现、playing 后消失；音频回归测试通过；tsc/build 通过。

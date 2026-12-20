@@ -7,6 +7,7 @@ import TrackSwitcher from './TrackSwitcher'
 import type { Track } from './tracks'
 import { extractDominantColor, type RGB } from '../lib/albumColor'
 import { auroraPlayback } from '../lib/auroraPlayback'
+import { ensurePlaybackEngine } from './audioWarmup'
 
 const FORMED = () => 1
 
@@ -33,13 +34,15 @@ export default function PlayerOverlay({
   ready = true,
 }: PlayerOverlayProps) {
   const [playing, setPlaying] = useState(true)
+  const [audioLoading, setAudioLoading] = useState(true)
   const [time, setTime] = useState(0)
   const [trackIndex, setTrackIndex] = useState(0)
   const [browseIndex, setBrowseIndex] = useState(0)
   const [duration, setDuration] = useState(tracks[0]?.duration ?? 0)
   const [volume, setVolume] = useState(0.2)
   const [albumColor, setAlbumColor] = useState<RGB | null>(null)
-  const audioRef = useRef<HTMLAudioElement>(null)
+  const [engine] = useState(() => ensurePlaybackEngine())
+  const audioRef = useRef<HTMLAudioElement | null>(engine?.audio ?? null)
   const rootRef = useRef<HTMLDivElement>(null)
   const trackCountRef = useRef(tracks.length)
   trackCountRef.current = tracks.length
@@ -55,16 +58,7 @@ export default function PlayerOverlay({
   albumColorRef.current = albumColor
   const pulseRef = useRef(0)
   const spectrumRef = useRef<Uint8Array<ArrayBuffer> | null>(null)
-  const analyserRef = useRef<AnalyserNode | null>(null)
-  const audioGraphRef = useRef<{
-    ctx: AudioContext
-    source: MediaElementAudioSourceNode
-    analyser: AnalyserNode
-    gain: GainNode
-  } | null>(null)
-  const volumeRef = useRef(volume)
-  volumeRef.current = volume
-  const graphCleanupTimerRef = useRef<number | null>(null)
+  const analyserRef = useRef<AnalyserNode | null>(engine?.analyser ?? null)
 
   // 音频事件：元数据校准时长；一首播完自动下一首；整张最后一首播完自动暂停
   useEffect(() => {
@@ -87,14 +81,31 @@ export default function PlayerOverlay({
         setPlaying(false)
       }
     }
-    const onError = () => setPlaying(false)
+    const onLoadStart = () => setAudioLoading(true)
+    const onCanPlay = () => setAudioLoading(false)
+    const onWaiting = () => setAudioLoading(true)
+    const onPlaying = () => setAudioLoading(false)
+    const onError = () => {
+      setAudioLoading(false)
+      setPlaying(false)
+    }
 
     audio.addEventListener('loadedmetadata', onLoadedMetadata)
     audio.addEventListener('ended', onEnded)
+    audio.addEventListener('loadstart', onLoadStart)
+    audio.addEventListener('canplay', onCanPlay)
+    audio.addEventListener('waiting', onWaiting)
+    audio.addEventListener('stalled', onWaiting)
+    audio.addEventListener('playing', onPlaying)
     audio.addEventListener('error', onError)
     return () => {
       audio.removeEventListener('loadedmetadata', onLoadedMetadata)
       audio.removeEventListener('ended', onEnded)
+      audio.removeEventListener('loadstart', onLoadStart)
+      audio.removeEventListener('canplay', onCanPlay)
+      audio.removeEventListener('waiting', onWaiting)
+      audio.removeEventListener('stalled', onWaiting)
+      audio.removeEventListener('playing', onPlaying)
       audio.removeEventListener('error', onError)
     }
   }, [])
@@ -107,9 +118,15 @@ export default function PlayerOverlay({
     const track = tracks[trackIndex]
     if (!track) return
     setTime(0)
+    setAudioLoading(true)
     setDuration(track.duration)
-    audio.src = track.src
-    audio.load()
+    const nextSrc = new URL(track.src, window.location.href).href
+    if (audio.src !== nextSrc) {
+      audio.src = track.src
+      audio.load()
+    } else if (audio.currentTime > 0) {
+      audio.currentTime = 0
+    }
     if (playingRef.current) {
       const p = audio.play()
       if (p) {
@@ -136,45 +153,13 @@ export default function PlayerOverlay({
     }
   }, [albumCover])
 
-  // 为当前音频接上 Web Audio 分析器；播放时把能量传给极光背景。
-  // 用延迟清理兼容 React StrictMode 的双重 effect 调用。
+  // 复用已预热好的 Web Audio 分析器；上下文在第一次播放/选择专辑时就已创建。
   useEffect(() => {
     const audio = audioRef.current
-    if (!audio) return
-
-    if (graphCleanupTimerRef.current !== null) {
-      window.clearTimeout(graphCleanupTimerRef.current)
-      graphCleanupTimerRef.current = null
-    }
-
-    if (!audioGraphRef.current) {
-      try {
-        const AudioCtor =
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-        if (!AudioCtor) return
-        const ctx = new AudioCtor()
-        const source = ctx.createMediaElementSource(audio)
-        const analyser = ctx.createAnalyser()
-        analyser.fftSize = 256
-        analyser.smoothingTimeConstant = 0.72
-        const gain = ctx.createGain()
-        gain.gain.value = volumeRef.current
-        audio.volume = 1
-        source.connect(analyser)
-        analyser.connect(gain)
-        gain.connect(ctx.destination)
-        audioGraphRef.current = { ctx, source, analyser, gain }
-      } catch {
-        return
-      }
-    }
-
-    const graph = audioGraphRef.current
-    if (!graph) return
-    analyserRef.current = graph.analyser
+    if (!audio || !engine) return
+    analyserRef.current = engine.analyser
     const resume = () => {
-      if (graph.ctx.state !== 'running') graph.ctx.resume().catch(() => {})
+      if (engine.ctx.state !== 'running') engine.ctx.resume().catch(() => {})
     }
     resume()
     audio.addEventListener('play', resume)
@@ -183,26 +168,8 @@ export default function PlayerOverlay({
     return () => {
       audio.removeEventListener('play', resume)
       audio.removeEventListener('playing', resume)
-      if (graphCleanupTimerRef.current !== null) {
-        window.clearTimeout(graphCleanupTimerRef.current)
-      }
-      graphCleanupTimerRef.current = window.setTimeout(() => {
-        const current = audioGraphRef.current
-        if (!current) return
-        try {
-          current.source.disconnect()
-          current.analyser.disconnect()
-          current.gain.disconnect()
-          current.ctx.close()
-        } catch {
-          // ignore
-        }
-        audioGraphRef.current = null
-        analyserRef.current = null
-        pulseRef.current = 0
-      }, 0)
     }
-  }, [])
+  }, [engine])
 
   // 播放时平滑刷新进度，同时读取音频电平与频谱（VU 表、进度条节拍）。
   useEffect(() => {
@@ -291,21 +258,19 @@ export default function PlayerOverlay({
 
   // 音量推子 → 输出增益；分析器在增益之前，因此开大音量不会改变跳动幅度。
   useEffect(() => {
-    const graph = audioGraphRef.current
-    if (graph) {
-      graph.gain.gain.value = volume
+    if (engine) {
+      engine.gain.gain.value = volume
     } else if (audioRef.current) {
       audioRef.current.volume = volume
     }
-  }, [volume])
+  }, [volume, engine])
 
   useEffect(() => {
     const el = rootRef.current
     if (!el) return
     const onWheel = (e: WheelEvent) => e.preventDefault()
     const onPointerDown = () => {
-      const graph = audioGraphRef.current
-      if (graph && graph.ctx.state !== 'running') graph.ctx.resume().catch(() => {})
+      if (engine && engine.ctx.state !== 'running') engine.ctx.resume().catch(() => {})
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('pointerdown', onPointerDown)
@@ -313,16 +278,15 @@ export default function PlayerOverlay({
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('pointerdown', onPointerDown)
     }
-  }, [])
+  }, [engine])
 
-  // 离开播放器界面时停止并释放音频
+  // 离开播放器界面时停止音频；保留已缓冲的 src，下一次开同一张专辑可立即继续。
   useEffect(() => {
     const audio = audioRef.current
     return () => {
       if (!audio) return
       audio.pause()
-      audio.removeAttribute('src')
-      audio.load()
+      if (audio.currentTime > 0) audio.currentTime = 0
     }
   }, [])
 
@@ -353,8 +317,7 @@ export default function PlayerOverlay({
         audio.currentTime = 0
         setTime(0)
       }
-      const graph = audioGraphRef.current
-      if (graph && graph.ctx.state !== 'running') graph.ctx.resume().catch(() => {})
+      if (engine && engine.ctx.state !== 'running') engine.ctx.resume().catch(() => {})
       setPlaying(true)
       audio.play().catch(() => setPlaying(false))
     }
@@ -387,8 +350,7 @@ export default function PlayerOverlay({
     }
     const audio = audioRef.current
     if (!audio || playingRef.current) return
-    const graph = audioGraphRef.current
-    if (graph && graph.ctx.state !== 'running') graph.ctx.resume().catch(() => {})
+    if (engine && engine.ctx.state !== 'running') engine.ctx.resume().catch(() => {})
     if (durationRef.current > 0 && audio.currentTime >= durationRef.current - 0.05) {
       audio.currentTime = 0
       setTime(0)
@@ -449,6 +411,11 @@ export default function PlayerOverlay({
           <div className="player-times">
             <span>{formatTime(time)}</span>
             <span>{formatTime(duration)}</span>
+            {playing && audioLoading && (
+              <span className="player-buffering" role="status" aria-live="polite">
+                音频载入中…
+              </span>
+            )}
           </div>
         </div>
 
@@ -468,7 +435,6 @@ export default function PlayerOverlay({
         </div>
       </div>
 
-      <audio ref={audioRef} preload="metadata" />
     </div>
   )
 }

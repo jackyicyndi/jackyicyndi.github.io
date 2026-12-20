@@ -133,6 +133,8 @@
   - 17 张专辑贴图。
 - `TreeLoading` 等这些内容完成后才显示树。
 - 首页空闲预取也在 `App.tsx` 的 2 秒定时器中调用 `loadTreePage()`。
+- 播放器音频预热在 `src/tree/audioWarmup.ts`：只创建一个隐藏的 `Audio` 元素和一套共享的 `AudioContext → Analyser → Gain` 链路；选中专辑盒或开始拖磁带时预加载该专辑第一首，播放器挂载时直接复用这个元素/链路，不再次下载。关闭播放器时保留 src，仅暂停并归零。
+- `PlayerOverlay` 监听 `loadstart / canplay / waiting / stalled / playing`：转场结束但音频还没准备好时，时间行中间显示「音频载入中…」并自动等待 `play()` 开始；`canplay` 或 `playing` 后隐藏。
 - 3D 树使用 React Three Fiber + Three.js + `EffectComposer`（Bloom + Vignette）。
 - 首页/播放器粒子层使用 Canvas 2D，统一由 `src/lib/deviceProfile.ts` 控制移动端和色深性能档位。
 
@@ -207,8 +209,9 @@ src/
     TrackSwitcher.tsx          专辑名 + 三首歌名、拖动浏览、点击播放
     TransitionParticles.tsx    树→播放器全屏粒子转场
     tracks.ts                  当前 17 张专辑曲目 + 专辑标题
-    loadTreePage.ts            树代码 + 专辑资源预加载门禁
-    media.ts                   默认媒体条目
+  loadTreePage.ts            树代码 + 专辑资源预加载门禁
+  audioWarmup.ts             共享播放器 Audio/AudioContext/预加载第一首
+  media.ts                   默认媒体条目
     config/treeConfig.ts       画质、粒子数量、树/相机参数
     boombox/                   粒子收录机/进度条/按键/推子/树底粒子场
     components/                树冠、树叶、星星、挂饰、开盒、相机等
@@ -282,6 +285,7 @@ node scripts/audio-all-durations.mjs
 
 - `tsc --noEmit` 通过。
 - `npm.cmd run build` 通过（仅有 Vite 常规的 chunk 体积提示）。
+- 音频预热已验证：`?openCard=1` 在播放器未挂载时只发一次 `/audio/02/01.mp3` 请求并达到 readyState 4；进入播放器复用同一元素和 AudioContext（只 1 个实例、只 1 次 MP3 请求）。`音频载入中…` 在 waiting/未就绪时出现、playing/canplay 后消失；播放器回归测试通过。
 - 音频响应修复后重新通过播放器播放/暂停、±15s、切歌、自动下一首、末首停止回归；音量推子已验证会改变 post-analyser GainNode（20→100→0），`audio.volume` 保持 1，分析器在增益之前。
 - 首页 flip 芯片、照片雪碧图第 58 格、特效降档后的树页、手机/横屏布局、播放器回归已检查。
 - 17 张专辑全量拖放回归曾在音频补齐时通过；后续特效降档后仅重新跑了播放器回归和截图检查，若做重大改动建议再跑一遍。

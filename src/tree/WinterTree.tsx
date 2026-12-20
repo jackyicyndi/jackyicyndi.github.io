@@ -23,6 +23,7 @@ import { defaultMediaItems } from './media'
 import TreePlayerField from './boombox/TreePlayerField'
 import PlayerOverlay from './PlayerOverlay'
 import TransitionParticles, { type StageRect } from './TransitionParticles'
+import { warmPlaybackAudio } from './audioWarmup'
 import { getAlbumCover, getAlbumTape, getAlbumTitle, getAlbumTracks, getPlayableAlbumIndices } from './tracks'
 
 type Props = {
@@ -153,6 +154,12 @@ export default function WinterTree({ active }: Props) {
   const [transitionSource, setTransitionSource] = useState<StageRect | null>(null)
   const [hideSelected, setHideSelected] = useState(false)
 
+  // 选中专辑（开盒）或带着调试参数进入时，提前预热音频上下文和第一首歌。
+  useEffect(() => {
+    const albumIndex = selectedCardIndex ?? playerAlbum
+    if (albumIndex !== null) warmPlaybackAudio(albumIndex)
+  }, [selectedCardIndex, playerAlbum])
+
   // 粒子收录机和树共用开场的进度（和树一起从光粒子里成形）
   const getBoomboxProgress = useCallback(
     () => smootherstep(4.4, 10.6, introTimeRef.current),
@@ -180,6 +187,7 @@ export default function WinterTree({ active }: Props) {
         return
       }
       if (playerAlbum !== null || transitionPhase !== 'idle') return
+      warmPlaybackAudio(albumIndex)
       setBoomboxHover(inBoomboxZone(clientX, clientY))
     },
     [playerAlbum, transitionPhase, inBoomboxZone]
