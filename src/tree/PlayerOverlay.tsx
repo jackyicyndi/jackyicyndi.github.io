@@ -60,7 +60,10 @@ export default function PlayerOverlay({
     ctx: AudioContext
     source: MediaElementAudioSourceNode
     analyser: AnalyserNode
+    gain: GainNode
   } | null>(null)
+  const volumeRef = useRef(volume)
+  volumeRef.current = volume
   const graphCleanupTimerRef = useRef<number | null>(null)
 
   // 音频事件：元数据校准时长；一首播完自动下一首；整张最后一首播完自动暂停
@@ -155,9 +158,13 @@ export default function PlayerOverlay({
         const analyser = ctx.createAnalyser()
         analyser.fftSize = 256
         analyser.smoothingTimeConstant = 0.72
+        const gain = ctx.createGain()
+        gain.gain.value = volumeRef.current
+        audio.volume = 1
         source.connect(analyser)
-        analyser.connect(ctx.destination)
-        audioGraphRef.current = { ctx, source, analyser }
+        analyser.connect(gain)
+        gain.connect(ctx.destination)
+        audioGraphRef.current = { ctx, source, analyser, gain }
       } catch {
         return
       }
@@ -185,6 +192,7 @@ export default function PlayerOverlay({
         try {
           current.source.disconnect()
           current.analyser.disconnect()
+          current.gain.disconnect()
           current.ctx.close()
         } catch {
           // ignore
@@ -201,8 +209,11 @@ export default function PlayerOverlay({
     let raf = 0
     let freqData: Uint8Array<ArrayBuffer> | null = null
     let waveData: Uint8Array<ArrayBuffer> | null = null
-    let prevBass = 0
-    const tick = () => {
+    let prevFreq: Uint8Array<ArrayBuffer> | null = null
+    let lastNow = 0
+    const tick = (now: number) => {
+      const dt = lastNow > 0 ? Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000)) : 1 / 60
+      lastNow = now
       const audio = audioRef.current
       const analyser = analyserRef.current
       const isPlaying = !!audio && !audio.paused
@@ -219,15 +230,22 @@ export default function PlayerOverlay({
         if (!waveData || waveData.length !== analyser.fftSize) {
           waveData = new Uint8Array(analyser.fftSize)
         }
+        if (!prevFreq || prevFreq.length !== freqData.length) {
+          prevFreq = new Uint8Array(freqData.length)
+        }
         analyser.getByteFrequencyData(freqData)
         analyser.getByteTimeDomainData(waveData)
 
-        const bassEnd = Math.min(8, freqData.length)
-        let bass = 0
-        for (let i = 1; i < bassEnd; i++) bass += freqData[i]
-        bass /= Math.max(1, bassEnd - 1) * 255
-        const bassDelta = Math.max(0, bass - prevBass)
-        prevBass = bass
+        // 频谱通量只取正向增量，衡量这一帧比上一帧“多出来”的能量。
+        // 按 60fps 归一化，避免高刷新率屏幕让增量变小。
+        let flux = 0
+        for (let i = 1; i < freqData.length; i++) {
+          const diff = freqData[i] - prevFreq[i]
+          if (diff > 0) flux += diff * (i < 8 ? 1.6 : 1)
+        }
+        flux /= (freqData.length - 1) * 255
+        flux *= Math.min(2.5, 1 / 60 / dt)
+        prevFreq.set(freqData)
 
         let sumSquares = 0
         for (let i = 0; i < waveData.length; i++) {
@@ -235,13 +253,16 @@ export default function PlayerOverlay({
           sumSquares += v * v
         }
         const rms = Math.sqrt(sumSquares / waveData.length)
-        targetPulse = Math.min(1, rms * 4.5 + bassDelta * 3.0)
-      } else {
-        prevBass = 0
+        const db = 20 * Math.log10(Math.max(rms, 0.0001))
+        const level = Math.min(1, Math.max(0, (db + 48) / 42))
+        const onset = 1 - Math.exp(-Math.max(0, flux - 0.012) * 9)
+        targetPulse = Math.min(1, level * 0.72 + onset * 0.48)
+      } else if (prevFreq) {
+        prevFreq.fill(0)
       }
 
       const prev = pulseRef.current
-      const rate = targetPulse > prev ? 0.32 : 0.06
+      const rate = 1 - Math.exp(-dt * (targetPulse > prev ? 22 : 5.5))
       const pulse = prev + (targetPulse - prev) * rate
       pulseRef.current = pulse
       auroraPlayback.active = playingRef.current && isPlaying
@@ -262,10 +283,14 @@ export default function PlayerOverlay({
     }
   }, [])
 
-  // 音量推子 → 实际音频音量
+  // 音量推子 → 输出增益；分析器在增益之前，因此开大音量不会改变跳动幅度。
   useEffect(() => {
-    const audio = audioRef.current
-    if (audio) audio.volume = volume
+    const graph = audioGraphRef.current
+    if (graph) {
+      graph.gain.gain.value = volume
+    } else if (audioRef.current) {
+      audioRef.current.volume = volume
+    }
   }, [volume])
 
   useEffect(() => {

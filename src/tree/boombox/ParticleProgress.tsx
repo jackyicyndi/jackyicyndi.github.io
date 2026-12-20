@@ -99,8 +99,8 @@ export default function ParticleProgress({ progress, getPulse, getSpectrum }: Pr
       const pad = 6
       const usable = Math.max(1, W - pad * 2)
       const headX = pad + p * usable
-      const beat = Math.min(1, pulse * 3.0)
-      const env = Math.min(1.7, pulse * 4.4)
+      const beat = Math.min(1, pulse * 1.15)
+      const env = Math.min(1.7, pulse * 1.6)
       const baselineY = H - 7 - beat * 10
       const maxHeight = Math.max(10, baselineY - 4)
 

@@ -464,3 +464,11 @@ npm run preview    # 预览构建产物
 - `TREE_CONFIG.intro.timeScale = 1.2`；`CameraDirector` 在 INTRO 阶段及后续 intro 尾部都按 1.2 倍推进 `introTimeRef`。
 - 圣诞树、镜头、星体、挂饰等所有由 `introTimeRef` 驱动的形成阶段同步加速；实际总时长从 14.2 秒缩短到约 11.8 秒。
 - tsc/build 通过。
+
+## 2026-12-20（三十五）修复播放器大声时跳动饱和
+
+- 旧实现 `targetPulse = min(1, rms * 4.5 + bassDelta * 3.0)` 会在大音量/副歌时长期顶到 1；VU 指针又 `pulse * 1.9`，进度条 `pulse * 4.4`，导致跳动停在最大值。
+- `PlayerOverlay` 改为 dB 响度映射（约 -48~-6 dB 到 0~1）加正向频谱通量 onset，`targetPulse = min(1, level * 0.72 + onset * 0.48)`；dt 平滑，attack 22/s、release 5.5/s；FFT 仍 256，不增加粒子/渲染层。
+- `ParticleBoombox` VU 指针直接使用 pulse（去掉 *1.9）；`ParticleProgress` beat `pulse*1.15`、env `pulse*1.6`；`AuroraBackdrop` clusterBeat `pulse*1.3`。
+- 音频链改为 `source → analyser → GainNode → destination`，`audio.volume = 1`，音量状态通过 post-analyser gain 设置（默认 0.2），开大音量不再改变分析器读数。
+- 验证：真实歌曲不同时段采样 pulse 平均约 0.46–0.64、峰值约 0.56–0.71，target 满值帧约 0.7%；音量推子 End/Home 可把 gain 从 0.2 调到 1/0；播放器音频回归通过；tsc/build 通过。

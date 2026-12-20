@@ -129,7 +129,7 @@ export default function AuroraBackdrop() {
       ctx.globalCompositeOperation = 'screen'
 
       const clusterSize = 1 - cluster * 0.38
-      const clusterBeat = Math.min(1, pulse * 3.2)
+      const clusterBeat = Math.min(1, pulse * 1.3)
       const grow =
         (1 + activation * 0.32) * SIZE_BOOST * clusterSize * (1 + cluster * clusterBeat * 0.5)
       const alphaBoost =

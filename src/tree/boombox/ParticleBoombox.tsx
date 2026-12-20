@@ -368,7 +368,7 @@ export default function ParticleBoombox({
         ctx.globalAlpha = 1
 
         // 双 VU 表指针：随音频电平跳动
-        const audioLevel = Math.max(0, Math.min(1, (getAudioLevelRef.current?.() ?? 0) * 1.9))
+        const audioLevel = Math.max(0, Math.min(1, getAudioLevelRef.current?.() ?? 0))
         const needleAlphaBase =
           smoothstep(0.45, 0.9, p) * BOOMBOX_ALPHA_SCALE * (hl ? 1.2 : 1) * intensityRef.current
         if (needleAlphaBase > 0.01) {
